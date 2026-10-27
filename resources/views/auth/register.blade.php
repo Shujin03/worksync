@@ -43,9 +43,9 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1">Select Role</label>
                     <select name="role" required class="w-full bg-[#0a1128] border border-blue-900/60 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition cursor-pointer">
-                        <option value="employee" selected>Employee / Staff</option>
-                        <option value="manager">Manager</option>
-                        <option value="admin">Admin</option>
+                        <option value="employee" {{ old('role') == 'employee' ? 'selected' : '' }}>Employee / Staff</option>
+                        <option value="manager" {{ old('role') == 'manager' ? 'selected' : '' }}>Manager</option>
+                        <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
                     </select>
                     <x-input-error :messages="$errors->get('role')" class="mt-1 text-xs text-red-400" />
                 </div>
