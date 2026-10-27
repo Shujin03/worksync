@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkSync - Employee Scheduling App</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-50 font-sans antialiased text-gray-900 flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-[#0a1128] text-white flex flex-col justify-between p-4 shrink-0">
+        <div>
+            <!-- Logo -->
+            <div class="flex items-center gap-2 px-2 py-3 mb-6">
+                <div class="bg-blue-600 p-2 rounded-xl text-white font-bold flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <span class="text-xl font-bold tracking-wide">WorkSync</span>
+            </div>
+
+            <!-- Branch Switcher -->
+            <div class="bg-[#141f3d] p-3 rounded-xl mb-6 flex items-center justify-between border border-blue-900/50 cursor-pointer">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600/30 text-blue-400 font-semibold text-xs px-2 py-1 rounded">NB</div>
+                    <div>
+                        <div class="text-sm font-semibold">North Branch</div>
+                        <div class="text-xs text-gray-400">Manila, Philippines</div>
+                    </div>
+                </div>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="text-xs font-semibold text-gray-400 uppercase px-2 mb-2">Workspace</div>
+            <nav class="space-y-1">
+                <!-- Home / Dashboard (Available to All) -->
+                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('home') ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Home
+                </a>
+
+                <!-- EMPLOYEE & GENERAL STAFF NAVIGATION -->
+                @if (auth()->user()->role === 'employee')
+                    <a href="{{ route('schedule') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('schedule') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        My Schedule
+                    </a>
+                    <a href="{{ route('availability') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('availability') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        School & Availability
+                    </a>
+                    <a href="{{ route('requests') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('requests') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                            Request Schedule Change
+                        </div>
+                        <span class="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">5</span>
+                    </a>
+                    <a href="{{ route('attendance') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('attendance') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Attendance Logs
+                    </a>
+                @endif
+
+                <!-- MANAGER & ADMIN OPERATIONS -->
+                @if (in_array(auth()->user()->role, ['manager', 'admin']))
+                    <div class="text-xs font-semibold text-gray-400 uppercase px-2 pt-4 mb-2">Management</div>
+                    <a href="{{ route('manager.schedules') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('manager.schedules') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Shift Management
+                    </a>
+                    <a href="{{ route('manager.requests') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('manager.requests') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Shift Requests & Approvals
+                        </div>
+                        <span class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">3</span>
+                    </a>
+                @endif
+
+                <!-- ADMINISTRATION CONTROLS -->
+                @if (auth()->user()->role === 'admin')
+                    <div class="text-xs font-semibold text-gray-400 uppercase px-2 pt-4 mb-2">Administration</div>
+                    <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('users.*') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        Users & Roles
+                    </a>
+                @endif
+
+                <!-- Profile & Settings (Available to All) -->
+                <div class="pt-4"></div>
+                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('profile.*') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+                    Profile & Settings
+                </a>
+            </nav>
+        </div>
+
+        <!-- Footer / Logout -->
+        <div class="space-y-3">
+            <div class="bg-[#141f3d] p-3 rounded-xl border border-blue-900/50">
+                <div class="text-xs font-bold text-gray-200">Need a hand?</div>
+                <div class="text-xs text-gray-400 mt-0.5">Visit the WorkSync help center.</div>
+                <a href="#" class="text-xs text-blue-400 font-semibold mt-2 inline-block">Get support &rarr;</a>
+            </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="flex items-center gap-2 text-sm text-red-400 hover:text-red-300 font-medium px-2 py-1 w-full text-left">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="flex-1 flex flex-col h-screen overflow-y-auto bg-gray-50">
+        <!-- TOPBAR -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0">
+            <div class="relative w-96">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </span>
+                <input type="text" placeholder="Search employees, shifts, requests..." class="w-full pl-9 pr-10 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-gray-400 bg-gray-200/60 px-1.5 rounded h-5 my-auto">⌘K</span>
+            </div>
+
+            <div class="flex items-center gap-4" x-data="{ notificationOpen: false }">
+                <!-- Notifications Bell Popover -->
+                <div class="relative">
+                    <button @click="notificationOpen = !notificationOpen" class="p-2 text-gray-500 hover:bg-gray-100 rounded-full relative">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+                    </button>
+
+                    <!-- Popover Dropdown -->
+                    <div x-show="notificationOpen" @click.away="notificationOpen = false" class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 py-3 z-50">
+                        <div class="px-4 pb-2 border-b border-gray-100 flex items-center justify-between">
+                            <span class="font-semibold text-sm">Notifications</span>
+                            <a href="#" class="text-xs text-blue-600 hover:underline">Mark all as read</a>
+                        </div>
+                        <div class="divide-y divide-gray-100 max-h-72 overflow-y-auto text-sm">
+                            <div class="p-3 hover:bg-gray-50 flex gap-3">
+                                <span class="bg-red-100 text-red-600 p-2 rounded-lg h-fit">⚠️</span>
+                                <div>
+                                    <div class="font-medium text-xs">Schedule conflict</div>
+                                    <p class="text-xs text-gray-500">Angela's Monday shift overlaps with school.</p>
+                                    <span class="text-[10px] text-gray-400">5 min ago</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Profile Pill -->
+                <div class="flex items-center gap-3 border-l pl-4 border-gray-200">
+                    <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm">
+                        {{ substr(auth()->user()->name ?? 'User', 0, 2) }}
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold leading-tight">{{ auth()->user()->name ?? 'Guest' }}</div>
+                        <div class="text-xs text-gray-500">{{ auth()->user()->position ?? 'Dining Staff' }}</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- PAGE CONTENT -->
+        <main class="p-8">
+            @yield('content')
+        </main>
+    </div>
+
+</body>
+</html>
