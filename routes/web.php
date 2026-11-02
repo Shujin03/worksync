@@ -56,7 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Gamiton nato ang ShiftRequestController dinhi
     Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
-    Route::post('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
+    Route::patch('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
 });
 
     // ----------------------------------------------------
