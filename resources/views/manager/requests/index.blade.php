@@ -8,7 +8,7 @@
             <p class="text-sm text-gray-500 mt-1">Review and manage employee shift changes, swap requests, and availability updates.</p>
         </div>
         <div class="bg-amber-50 text-amber-700 text-xs font-semibold px-4 py-2 rounded-xl border border-amber-200">
-            Pending Action: 2 Requests
+            Pending Action: {{ $allRequests->where('status', 'Pending Review')->count() }} Requests
         </div>
     </div>
 
@@ -26,37 +26,50 @@
                     <th class="p-4">Employee</th>
                     <th class="p-4">Request Type</th>
                     <th class="p-4">Details</th>
-                    <th class="p-4">Submitted</th>
+                    <th class="p-4">Status</th>
                     <th class="p-4 text-right">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 text-gray-700">
-                @foreach ($requests as $req)
+                @forelse ($allRequests as $req)
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="p-4 font-semibold text-gray-900">{{ $req->employee_name }}</td>
+                        <!-- Gi-usab gikan sa employee_name ngadto sa user->name -->
+                        <td class="p-4 font-semibold text-gray-900">{{ $req->user->name ?? 'Unknown' }}</td>
                         <td class="p-4">
-                            <span class="bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium">{{ $req->type }}</span>
+                            <span class="bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium">{{ $req->request_type }}</span>
                         </td>
-                        <td class="p-4 text-gray-600 text-xs">{{ $req->details }}</td>
-                        <td class="p-4 text-gray-400 text-xs">{{ $req->created_at }}</td>
+                        <td class="p-4 text-gray-600 text-xs">{{ $req->reason }} <br><span class="text-gray-400">Target Date: {{ $req->target_date }}</span></td>
+                        <td class="p-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium 
+                                {{ $req->status == 'Approved' ? 'bg-emerald-100 text-emerald-700' : ($req->status == 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700') }}">
+                                {{ $req->status }}
+                            </span>
+                        </td>
                         <td class="p-4 text-right space-x-2">
+                            <!-- Gi-update ang form action ug status value para mo-match sa controller -->
                             <form method="POST" action="{{ route('manager.requests.update', $req->id) }}" class="inline">
                                 @csrf
-                                <input type="hidden" name="action" value="approve">
-                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition">
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="Approved">
+                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition cursor-pointer">
                                     Approve
                                 </button>
                             </form>
                             <form method="POST" action="{{ route('manager.requests.update', $req->id) }}" class="inline">
                                 @csrf
-                                <input type="hidden" name="action" value="reject">
-                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition">
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="Rejected">
+                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition cursor-pointer">
                                     Reject
                                 </button>
                             </form>
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="5" class="p-6 text-center text-sm text-gray-500">Wala pay pending shift requests gikan sa mga empleyado.</td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>

@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
+use App\Http\Controllers\ShiftRequestController;
 
 // Redirect root to login
 Route::get('/', function () {
@@ -24,10 +25,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('home.index');
     })->name('dashboard');
 
-    Route::get('/profile', function () {
-        return view('availability.index'); 
-    })->name('profile.edit');
-
     // ----------------------------------------------------
     // EMPLOYEE PORTAL (Employee, Manager, Admin)
     // ----------------------------------------------------
@@ -40,9 +37,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return view('availability.index');
         })->name('availability');
 
-        Route::get('/requests', function () {
-            return view('requests.index'); 
-        })->name('requests');
+        // CONTROLLER-DRIVEN REQUESTS ROUTES (Naa na dinhi ang $requests data!)
+        Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
+        Route::post('/requests', [ShiftRequestController::class, 'store'])->name('requests.store');
 
         Route::get('/attendance', function () {
             return view('attendance.index');
@@ -53,14 +50,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MANAGER PORTAL (Manager & Admin Only)
     // ----------------------------------------------------
     Route::middleware(['role:manager,admin'])->group(function () {
-        Route::get('/manager/schedules', function () {
-            return view('schedule.index');
-        })->name('manager.schedules');
+    Route::get('/manager/schedules', function () {
+        return view('schedule.index');
+    })->name('manager.schedules');
 
-        // Controller-driven requests management page
-        Route::get('/manager/requests', [ManagerRequestController::class, 'index'])->name('manager.requests');
-        Route::post('/manager/requests/{id}', [ManagerRequestController::class, 'update'])->name('manager.requests.update');
-    });
+    // Gamiton nato ang ShiftRequestController dinhi
+    Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
+    Route::post('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
+});
 
     // ----------------------------------------------------
     // ADMIN PORTAL (Admin Only)
