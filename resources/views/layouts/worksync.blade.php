@@ -56,7 +56,9 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             Request Schedule Change
                         </div>
-                        <span class="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">5</span>
+                        @if(isset($pendingShiftCount) && $pendingShiftCount > 0)
+                            <span class="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">{{ $pendingShiftCount }}</span>
+                        @endif
                     </a>
                     <a href="{{ route('attendance') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('attendance') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -76,7 +78,9 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             Shift Requests & Approvals
                         </div>
-                        <span class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">3</span>
+                        @if(isset($pendingShiftCount) && $pendingShiftCount > 0)
+                            <span class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{{ $pendingShiftCount }}</span>
+                        @endif
                     </a>
                 @endif
 
