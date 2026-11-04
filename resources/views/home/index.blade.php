@@ -23,7 +23,7 @@
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-medium">Pending Requests</div>
-            <div class="text-2xl font-bold text-blue-600 mt-1">2</div>
+            <div class="text-2xl font-bold text-blue-600 mt-1">{{ $pendingShiftCount ?? 0 }}</div>
             <div class="text-xs text-gray-400 font-medium mt-1">Awaiting manager approval</div>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
