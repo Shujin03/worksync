@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
 use App\Http\Controllers\ShiftRequestController;
+use App\Http\Controllers\ShiftController; // Inimport ang ating bagong ShiftController
 
 // Redirect root to login
 Route::get('/', function () {
@@ -37,7 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return view('availability.index');
         })->name('availability');
 
-        // CONTROLLER-DRIVEN REQUESTS ROUTES (Naa na dinhi ang $requests data!)
+        // CONTROLLER-DRIVEN REQUESTS ROUTES
         Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
         Route::post('/requests', [ShiftRequestController::class, 'store'])->name('requests.store');
 
@@ -50,14 +51,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MANAGER PORTAL (Manager & Admin Only)
     // ----------------------------------------------------
     Route::middleware(['role:manager,admin'])->group(function () {
-    Route::get('/manager/schedules', function () {
-        return view('schedule.index');
-    })->name('manager.schedules');
+        // Ginamit na natin ang ShiftController para sa Management Schedule View at Store Action
+        Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
+        Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
 
-    // Gamiton nato ang ShiftRequestController dinhi
-    Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
-    Route::patch('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
-});
+        // ShiftRequestController para sa Manager Requests
+        Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
+        Route::patch('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
+    });
 
     // ----------------------------------------------------
     // ADMIN PORTAL (Admin Only)
