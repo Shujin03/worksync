@@ -31,10 +31,10 @@
             <div class="text-2xl font-bold text-emerald-600 mt-1">98.4%</div>
             <div class="text-xs text-gray-400 font-medium mt-1">Last 30 days</div>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Upcoming Shifts</div>
-            <div class="text-2xl font-bold text-gray-900 mt-1">5 Shifts</div>
-            <div class="text-xs text-gray-400 font-medium mt-1">This week</div>
+        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+            <span class="text-xs text-gray-500 uppercase">Upcoming Shifts</span>
+            <h3 class="text-2xl font-bold text-gray-900">{{ $shiftCount ?? 0 }} Shifts</h3>
+            <p class="text-xs text-gray-400">This week</p>
         </div>
     </div>
 
@@ -42,19 +42,31 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
             <h3 class="text-base font-bold text-gray-900 mb-4">Your Next Shift</h3>
-            <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                    <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[60px]">
-                        <div class="text-xs uppercase">FRI</div>
-                        <div class="text-lg">24</div>
+            
+            @if(isset($nextShift) && $nextShift)
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[60px]">
+                            <div class="text-xs uppercase">{{ \Carbon\Carbon::parse($nextShift->date)->format('D') }}</div>
+                            <div class="text-lg">{{ \Carbon\Carbon::parse($nextShift->date)->format('d') }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-gray-900">{{ $nextShift->station }}</div>
+                            <p class="text-xs text-gray-600 mt-0.5">
+                                {{ \Carbon\Carbon::parse($nextShift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($nextShift->end_time)->format('g:i A') }} 
+                                ({{ \Carbon\Carbon::parse($nextShift->start_time)->diffInHours(\Carbon\Carbon::parse($nextShift->end_time)) }} hrs)
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <div class="text-sm font-bold text-gray-900">Dining Station – North Branch</div>
-                        <p class="text-xs text-gray-600 mt-0.5">2:00 PM – 10:00 PM (8 hrs)</p>
-                    </div>
+                    <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full">
+                        {{ $nextShift->status ?? 'Confirmed' }}
+                    </span>
                 </div>
-                <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full">Confirmed</span>
-            </div>
+            @else
+                <div class="text-center py-6 text-gray-500 text-sm">
+                    No upcoming shifts assigned yet.
+                </div>
+            @endif
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between">

@@ -5,7 +5,9 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
 use App\Http\Controllers\ShiftRequestController;
-use App\Http\Controllers\ShiftController; // Inimport ang ating bagong ShiftController
+use App\Http\Controllers\ShiftController;
+use App\Models\Shift;
+use Illuminate\Support\Facades\Auth;
 
 // Redirect root to login
 Route::get('/', function () {
@@ -19,11 +21,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // COMMON ROUTES (Accessible by All Roles)
     // ----------------------------------------------------
     Route::get('/home', function () {
-        return view('home.index');
+        $user = Auth::user();
+        
+        // Kuhaon ang mga upcoming shifts sa nag-login nga user gikan sa database
+        $upcomingShifts = Shift::where('user_id', $user->id)
+            ->where('date', '>=', now()->toDateString())
+            ->orderBy('date', 'asc')
+            ->get();
+        
+        // Ang pinakaduol nga shift para sa "Your Next Shift"
+        $nextShift = $upcomingShifts->first();
+        
+        // Total count sa upcoming shifts
+        $shiftCount = $upcomingShifts->count();
+
+        return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts'));
     })->name('home');
 
     Route::get('/dashboard', function () {
-        return view('home.index');
+        return redirect()->route('home');
     })->name('dashboard');
 
     // ----------------------------------------------------
@@ -51,7 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MANAGER PORTAL (Manager & Admin Only)
     // ----------------------------------------------------
     Route::middleware(['role:manager,admin'])->group(function () {
-        // Ginamit na natin ang ShiftController para sa Management Schedule View at Store Action
+        // ShiftController para sa Management Schedule View at Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
 
