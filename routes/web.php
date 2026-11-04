@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
 use App\Http\Controllers\ShiftRequestController;
 use App\Http\Controllers\ShiftController;
+use App\Http\Controllers\AvailabilityController;
 use App\Models\Shift;
 use Illuminate\Support\Facades\Auth;
 
@@ -23,16 +24,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/home', function () {
         $user = Auth::user();
         
-        // Kuhaon ang mga upcoming shifts sa nag-login nga user gikan sa database
+        // Fetch upcoming shifts for authenticated user from database
         $upcomingShifts = Shift::where('user_id', $user->id)
             ->where('date', '>=', now()->toDateString())
             ->orderBy('date', 'asc')
             ->get();
         
-        // Ang pinakaduol nga shift para sa "Your Next Shift"
+        // Closest upcoming shift for "Your Next Shift" card
         $nextShift = $upcomingShifts->first();
         
-        // Total count sa upcoming shifts
+        // Total count of upcoming shifts
         $shiftCount = $upcomingShifts->count();
 
         return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts'));
@@ -50,9 +51,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return view('schedule.index');
         })->name('schedule');
 
-        Route::get('/availability', function () {
-            return view('availability.index');
-        })->name('availability');
+        // CONTROLLER-DRIVEN AVAILABILITY ROUTES
+        Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability');
+        Route::post('/availability', [AvailabilityController::class, 'store'])->name('availability.store');
 
         // CONTROLLER-DRIVEN REQUESTS ROUTES
         Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
@@ -67,11 +68,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MANAGER PORTAL (Manager & Admin Only)
     // ----------------------------------------------------
     Route::middleware(['role:manager,admin'])->group(function () {
-        // ShiftController para sa Management Schedule View at Store Action
+        // Shift Management Schedule View & Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
 
-        // ShiftRequestController para sa Manager Requests
+        // Manager Availability View
+        Route::get('/manager/availability', [AvailabilityController::class, 'managerIndex'])->name('manager.availability');
+
+        // Shift Requests Management
         Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
         Route::patch('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
     });
@@ -84,7 +88,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
     });
 
-    // Profile Routes (Connected to ProfileController)
+    // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

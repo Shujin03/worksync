@@ -47,4 +47,12 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Relationship with UserAvailability
+     */
+    public function availabilities()
+    {
+        return $this->hasMany(UserAvailability::class);
+    }
 }

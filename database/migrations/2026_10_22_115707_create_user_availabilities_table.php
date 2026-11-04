@@ -13,9 +13,11 @@ return new class extends Migration
     {
         Schema::create('user_availabilities', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->date('date');
-            $table->enum('preference', ['Morning', 'Afternoon', 'Evening', 'Unavailable'])->default('Evening');
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->string('day_of_week');
+            $table->boolean('is_available')->default(true);
+            $table->time('start_time')->nullable();
+            $table->time('end_time')->nullable();
             $table->timestamps();
         });
     }
