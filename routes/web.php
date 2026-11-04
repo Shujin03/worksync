@@ -8,6 +8,8 @@ use App\Http\Controllers\ShiftRequestController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\AvailabilityController;
 use App\Models\Shift;
+use App\Models\ShiftRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 // Redirect root to login
@@ -24,16 +26,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/home', function () {
         $user = Auth::user();
         
-        // Fetch upcoming shifts for authenticated user from database
+        // Role check: Render Manager Dashboard for Manager/Admin
+        if (in_array($user->role, ['manager', 'admin'])) {
+            $today = now()->toDateString();
+            
+            // Fetch total registered employees
+            $totalEmployees = User::where('role', 'employee')->count();
+            
+            // Fetch scheduled shifts for today
+            $todayShifts = Shift::where('date', $today)->get();
+            $scheduledShiftsCount = $todayShifts->count();
+            
+            // Fetch pending shift requests count
+            $pendingRequestsCount = ShiftRequest::where('status', 'Pending Review')->count();
+            
+            // Fetch today's schedule list with user details
+            $todaysSchedule = Shift::with('user')->where('date', $today)->get();
+
+            return view('home.manager', compact(
+                'totalEmployees', 
+                'scheduledShiftsCount', 
+                'pendingRequestsCount', 
+                'todaysSchedule'
+            ));
+        }
+
+        // Default: Render Employee Dashboard
         $upcomingShifts = Shift::where('user_id', $user->id)
             ->where('date', '>=', now()->toDateString())
             ->orderBy('date', 'asc')
             ->get();
         
-        // Closest upcoming shift for "Your Next Shift" card
         $nextShift = $upcomingShifts->first();
-        
-        // Total count of upcoming shifts
         $shiftCount = $upcomingShifts->count();
 
         return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts'));
