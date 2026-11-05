@@ -7,6 +7,7 @@ use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
 use App\Http\Controllers\ShiftRequestController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\AvailabilityController;
+use App\Http\Controllers\ConflictController;
 use App\Models\Shift;
 use App\Models\ShiftRequest;
 use App\Models\User;
@@ -95,6 +96,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Shift Management Schedule View & Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
+        
+        // I-add kini nga mga bag-ong routes para sa Edit ug Delete shift:
+        Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
+        Route::delete('/shifts/{shift}', [ShiftController::class, 'destroy'])->name('shifts.destroy');
 
         // Manager Availability View
         Route::get('/manager/availability', [AvailabilityController::class, 'managerIndex'])->name('manager.availability');
@@ -102,6 +107,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Shift Requests Management
         Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
         Route::patch('/manager/requests/{id}', [ShiftRequestController::class, 'updateStatus'])->name('manager.requests.update');
+
+        // Conflicts Management Route
+        Route::get('/manager/conflicts', [ConflictController::class, 'index'])->name('manager.conflicts');
     });
 
     // ----------------------------------------------------

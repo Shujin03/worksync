@@ -1,7 +1,7 @@
 @extends('layouts.worksync')
 
 @section('content')
-<div x-data="{ openModal: false }" class="max-w-6xl mx-auto space-y-6">
+<div x-data="{ openModal: false, editMode: false, shiftId: '', userId: '', station: '', date: '', startTime: '', endTime: '', shiftType: 'Regular', status: 'Upcoming' }" class="max-w-6xl mx-auto space-y-6">
 
     <!-- Header & Create Button -->
     <div class="flex justify-between items-center">
@@ -10,8 +10,7 @@
             <p class="text-sm text-gray-500">Review, assign, and manage employee weekly shifts.</p>
         </div>
         
-        <!-- BUTTON PARA MAG-OPEN SA MODAL -->
-        <button @click="openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+        <button @click="editMode = false; shiftId = ''; userId = ''; station = ''; date = ''; startTime = ''; endTime = ''; openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
              Create New Shift
         </button>
@@ -29,46 +28,73 @@
         <h3 class="text-base font-bold text-gray-900 mb-4">Assigned Shifts</h3>
         
         @forelse($shifts as $shift)
+            @php
+                $shiftDate = \Carbon\Carbon::parse($shift->date);
+                $dayOfWeek = $shiftDate->format('D');
+                $fullDayName = $shiftDate->format('l');
+                $dayNumber = $shiftDate->format('d');
+            @endphp
             <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4 flex items-center justify-between">
                 <div class="flex items-center gap-4">
                     <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[65px]">
-                        <div class="text-xs uppercase">{{ \Carbon\Carbon::parse($shift->date)->format('D') }}</div>
-                        <div class="text-lg">{{ \Carbon\Carbon::parse($shift->date)->format('d') }}</div>
+                        <div class="text-xs uppercase">{{ $dayOfWeek }}</div>
+                        <div class="text-lg leading-none mt-0.5">{{ $dayNumber }}</div>
                     </div>
                     <div>
+                        <div class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-0.5">{{ $fullDayName }}</div>
                         <div class="text-sm font-bold text-gray-900">{{ $shift->user->name ?? 'Unassigned' }} — {{ $shift->station }}</div>
                         <p class="text-xs text-gray-600 mt-0.5">
                             {{ \Carbon\Carbon::parse($shift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($shift->end_time)->format('g:i A') }} ({{ $shift->shift_type }})
                         </p>
                     </div>
                 </div>
-                <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full">
-                    {{ $shift->status ?? 'Upcoming' }}
-                </span>
+                
+                <div class="flex items-center gap-3">
+                    <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full">
+                        {{ $shift->status ?? 'Upcoming' }}
+                    </span>
+                    
+                    <!-- Edit Button -->
+                    <button @click="editMode = true; shiftId = '{{ $shift->id }}'; userId = '{{ $shift->user_id }}'; station = '{{ $shift->station }}'; date = '{{ $shift->date }}'; startTime = '{{ $shift->start_time }}'; endTime = '{{ $shift->end_time }}'; shiftType = '{{ $shift->shift_type }}'; status = '{{ $shift->status }}'; openModal = true" class="text-xs bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 px-3 py-1.5 rounded-lg transition">
+                        Edit
+                    </button>
+
+                    <!-- Delete Button -->
+                    <form action="{{ route('shifts.destroy', $shift->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this shift?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-xs bg-red-50 hover:bg-red-100 font-semibold text-red-600 px-3 py-1.5 rounded-lg transition">
+                            Delete
+                        </button>
+                    </form>
+                </div>
             </div>
         @empty
             <p class="text-sm text-gray-500 text-center py-4">No shifts created yet.</p>
         @endforelse
     </div>
 
-    <!-- CREATE SHIFT MODAL -->
+    <!-- CREATE / EDIT SHIFT MODAL -->
     <div x-show="openModal" 
          x-cloak
          class="fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         
         <div @click.away="openModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="text-lg font-bold text-gray-900">Assign New Shift</h3>
+                <h3 class="text-lg font-bold text-gray-900" x-text="editMode ? 'Edit Shift' : 'Assign New Shift'"></h3>
                 <button @click="openModal = false" class="text-gray-400 hover:text-gray-600">&times;</button>
             </div>
 
-            <form action="{{ route('shifts.store') }}" method="POST" class="space-y-4">
+            <form :action="editMode ? '/shifts/' + shiftId : '{{ route('shifts.store') }}'" method="POST" class="space-y-4">
                 @csrf
+                <template x-if="editMode">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
                 
                 <!-- Select Employee -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Select Employee</label>
-                    <select name="user_id" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <select name="user_id" x-model="userId" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                         <option value="">-- Choose Staff --</option>
                         @foreach($users as $user)
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
@@ -79,32 +105,33 @@
                 <!-- Station Name -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Station / Location</label>
-                    <input type="text" name="station" placeholder="e.g. Dining Station – North Branch" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <input type="text" name="station" x-model="station" placeholder="e.g. Dining Station – North Branch" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <!-- Shift Date -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Shift Date</label>
-                    <input type="date" name="date" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <input type="date" name="date" x-model="date" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <!-- Time Range -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Start Time</label>
-                        <input type="time" name="start_time" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                        <input type="time" name="start_time" x-model="startTime" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">End Time</label>
-                        <input type="time" name="end_time" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                        <input type="time" name="end_time" x-model="endTime" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
 
                 <!-- Shift Type -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Shift Type</label>
-                    <select name="shift_type" class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <select name="shift_type" x-model="shiftType" class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                         <option value="Regular">Regular</option>
+                        <option value="Mid Shift">Mid Shift</option>
                         <option value="Closing">Closing</option>
                         <option value="Opening">Opening</option>
                     </select>
@@ -113,7 +140,7 @@
                 <!-- Status -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Initial Status</label>
-                    <select name="status" class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <select name="status" x-model="status" class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
                         <option value="Upcoming">Upcoming</option>
                         <option value="Confirmed">Confirmed</option>
                         <option value="Completed">Completed</option>
@@ -123,7 +150,7 @@
                 <!-- Modal Actions -->
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" @click="openModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold">Save Shift</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold" x-text="editMode ? 'Update Shift' : 'Save Shift'"></button>
                 </div>
             </form>
         </div>
