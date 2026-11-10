@@ -13,6 +13,7 @@ use App\Models\Shift;
 use App\Models\ShiftRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Manager\AttendanceController;
 
 // Redirect root to login
 Route::get('/', function () {
@@ -97,6 +98,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Shift Management Schedule View & Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
+        // Attendance Tracker & Reports Routes
+        Route::get('/manager/attendance', [AttendanceController::class, 'index'])->name('manager.attendance');
+        Route::get('/manager/reports', [AttendanceController::class, 'reports'])->name('manager.reports');
         
         // Edit & Delete shift routes:
         Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
