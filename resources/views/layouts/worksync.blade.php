@@ -172,17 +172,28 @@
                     <div x-show="notificationOpen" @click.away="notificationOpen = false" class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 py-3 z-50">
                         <div class="px-4 pb-2 border-b border-gray-100 flex items-center justify-between">
                             <span class="font-semibold text-sm">Notifications</span>
-                            <a href="#" class="text-xs text-blue-600 hover:underline">Mark all as read</a>
+                            <span class="text-xs text-blue-600">Active alerts</span>
                         </div>
                         <div class="divide-y divide-gray-100 max-h-72 overflow-y-auto text-sm">
-                            <div class="p-3 hover:bg-gray-50 flex gap-3">
+                            <!-- Conflict Alert Link -->
+                            <a href="{{ route('manager.conflicts') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
                                 <span class="bg-red-100 text-red-600 p-2 rounded-lg h-fit">⚠️</span>
                                 <div>
-                                    <div class="font-medium text-xs">Schedule conflict</div>
-                                    <p class="text-xs text-gray-500">Angela's Monday shift overlaps with school.</p>
-                                    <span class="text-[10px] text-gray-400">5 min ago</span>
+                                    <div class="font-medium text-xs text-gray-900">Schedule Conflicts</div>
+                                    <p class="text-xs text-gray-500">Click to review overlapping schedules and availability.</p>
+                                    <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View Conflicts &rarr;</span>
                                 </div>
-                            </div>
+                            </a>
+
+                            <!-- Pending Requests Alert Link -->
+                            <a href="{{ route('manager.requests') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
+                                <span class="bg-amber-100 text-amber-600 p-2 rounded-lg h-fit">📥</span>
+                                <div>
+                                    <div class="font-medium text-xs text-gray-900">Pending Requests</div>
+                                    <p class="text-xs text-gray-500">Review employee shift change and swap requests.</p>
+                                    <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">Review Requests &rarr;</span>
+                                </div>
+                            </a>
                         </div>
                     </div>
                 </div>
