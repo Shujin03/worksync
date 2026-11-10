@@ -38,7 +38,6 @@ class ShiftRequestController extends Controller
     // (Para sa Manager POV) Ipakita tanang requests sa mga empleyado
     public function managerIndex()
     {
-        // Ipakita ang tanang requests o i-filter sa 'Pending Review' kung gusto nimo mawala sila inig-approve
         $allRequests = ShiftRequest::with('user')->latest()->get();
         return view('manager.requests.index', compact('allRequests'));
     }
@@ -46,10 +45,10 @@ class ShiftRequestController extends Controller
     // I-update sa manager ang status (Approved / Rejected)
     public function updateStatus(Request $request, $id)
     {
-    $shiftRequest = ShiftRequest::findOrFail($id);
-    $shiftRequest->status = $request->input('status'); // 'Approved' o 'Rejected'
-    $shiftRequest->save();
+        $shiftRequest = ShiftRequest::findOrFail($id);
+        $shiftRequest->status = $request->input('status'); // 'Approved' o 'Rejected'
+        $shiftRequest->save();
 
-    return redirect()->back()->with('success', 'Request status updated successfully!');
-}
+        return redirect()->back()->with('success', 'Request status updated successfully!');
+    }
 }

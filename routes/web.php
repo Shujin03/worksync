@@ -63,7 +63,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $nextShift = $upcomingShifts->first();
         $shiftCount = $upcomingShifts->count();
 
-        return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts'));
+        // I-filter ang pending requests para sa nag-login ra nga empleyado
+        $pendingRequestsCount = ShiftRequest::where('user_id', $user->id)
+            ->where('status', 'Pending Review')
+            ->count();
+
+        return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts', 'pendingRequestsCount'));
     })->name('home');
 
     Route::get('/dashboard', function () {
@@ -75,7 +80,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ----------------------------------------------------
     Route::middleware(['role:employee,manager,admin'])->group(function () {
         Route::get('/schedule', function () {
-            return view('schedule.index');
+            $upcomingShifts = Shift::where('user_id', auth()->id())
+                ->orderBy('date', 'asc')
+                ->get();
+
+            return view('schedule.index', compact('upcomingShifts'));
         })->name('schedule');
 
         // CONTROLLER-DRIVEN AVAILABILITY ROUTES

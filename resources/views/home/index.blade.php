@@ -22,9 +22,9 @@
             <div class="text-xs text-emerald-600 font-medium mt-1">↑ +2.5 hrs vs last week</div>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
-            <div class="text-xs text-gray-500 font-medium">Pending Requests</div>
-            <div class="text-2xl font-bold text-blue-600 mt-1">{{ $pendingShiftCount ?? 0 }}</div>
-            <div class="text-xs text-gray-400 font-medium mt-1">Awaiting manager approval</div>
+            <span class="text-xs font-semibold text-gray-400 uppercase">Pending Requests</span>
+            <p class="text-3xl font-bold text-amber-600 mt-2">{{ $pendingRequestsCount ?? 0 }}</p>
+            <span class="text-xs text-gray-500">Awaiting manager approval</span>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-medium">Attendance Rate</div>

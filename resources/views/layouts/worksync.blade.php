@@ -10,10 +10,11 @@
 <body class="bg-gray-50 font-sans antialiased text-gray-900 flex h-screen overflow-hidden">
 
     <!-- SIDEBAR -->
-    <aside class="w-64 bg-[#0a1128] text-white flex flex-col justify-between p-4 shrink-0">
-        <div>
+    <aside class="w-64 bg-[#0a1128] text-white flex flex-col p-4 shrink-0 h-screen">
+        <!-- Top Section (Logo, Branch, and Scrollable Navigation) -->
+        <div class="flex-1 overflow-y-auto pr-1 space-y-4 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:bg-blue-900/40 [&::-webkit-scrollbar-thumb]:rounded-full">
             <!-- Logo -->
-            <div class="flex items-center gap-2 px-2 py-3 mb-6">
+            <div class="flex items-center gap-2 px-2 py-3">
                 <div class="bg-blue-600 p-2 rounded-xl text-white font-bold flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 </div>
@@ -21,7 +22,7 @@
             </div>
 
             <!-- Branch Switcher -->
-            <div class="bg-[#141f3d] p-3 rounded-xl mb-6 flex items-center justify-between border border-blue-900/50 cursor-pointer">
+            <div class="bg-[#141f3d] p-3 rounded-xl flex items-center justify-between border border-blue-900/50 cursor-pointer">
                 <div class="flex items-center gap-3">
                     <div class="bg-blue-600/30 text-blue-400 font-semibold text-xs px-2 py-1 rounded">NB</div>
                     <div>
@@ -131,8 +132,8 @@
             </nav>
         </div>
 
-        <!-- Footer / Logout -->
-        <div class="space-y-3">
+        <!-- Footer / Logout (Pinned at the Bottom) -->
+        <div class="space-y-3 pt-4 border-t border-blue-900/50 mt-2 shrink-0">
             <div class="bg-[#141f3d] p-3 rounded-xl border border-blue-900/50">
                 <div class="text-xs font-bold text-gray-200">Need a hand?</div>
                 <div class="text-xs text-gray-400 mt-0.5">Visit the WorkSync help center.</div>
