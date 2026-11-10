@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
+use App\Http\Controllers\Manager\EmployeeController;
 use App\Http\Controllers\ShiftRequestController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\AvailabilityController;
@@ -97,7 +98,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
         
-        // I-add kini nga mga bag-ong routes para sa Edit ug Delete shift:
+        // Edit & Delete shift routes:
         Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
         Route::delete('/shifts/{shift}', [ShiftController::class, 'destroy'])->name('shifts.destroy');
 
@@ -110,6 +111,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Conflicts Management Route
         Route::get('/manager/conflicts', [ConflictController::class, 'index'])->name('manager.conflicts');
+
+        // Employees List Management Routes
+        Route::get('/manager/employees', [EmployeeController::class, 'index'])->name('manager.employees.index');
+        Route::get('/manager/employees/{user}', [EmployeeController::class, 'show'])->name('manager.employees.show');
     });
 
     // ----------------------------------------------------
