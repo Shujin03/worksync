@@ -87,6 +87,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return view('schedule.index', compact('upcomingShifts'));
         })->name('schedule');
 
+        // Team Schedule Matrix (Read-only para makita sa empleyado kinsa ilang mga kakuyog)
+        Route::get('/team-schedule', [ShiftController::class, 'masterSchedule'])->name('team.schedule');
+
         // CONTROLLER-DRIVEN AVAILABILITY ROUTES
         Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability');
         Route::post('/availability', [AvailabilityController::class, 'store'])->name('availability.store');
@@ -107,6 +110,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Shift Management Schedule View & Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
+        
+        // Master Schedule Matrix View para sa Manager ug Admin
+        Route::get('/manager/master-schedule', [ShiftController::class, 'masterSchedule'])->name('manager.master-schedule');
+
         // Attendance Tracker & Reports Routes
         Route::get('/manager/attendance', [AttendanceController::class, 'index'])->name('manager.attendance');
         Route::get('/manager/reports', [AttendanceController::class, 'reports'])->name('manager.reports');

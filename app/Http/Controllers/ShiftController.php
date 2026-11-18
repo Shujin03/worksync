@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class ShiftController extends Controller
 {
@@ -71,5 +72,26 @@ class ShiftController extends Controller
         $shift->delete();
 
         return redirect()->route('manager.schedules')->with('success', 'Shift successfully deleted!');
+    }
+
+    public function masterSchedule(Request $request)
+    {
+        // Kuhaon ang start date sa semana (default karong semanaha)
+        $startDate = $request->input('date') 
+            ? Carbon::parse($request->input('date'))->startOfWeek() 
+            : Carbon::now()->startOfWeek();
+        
+        $endDate = (clone $startDate)->endOfWeek();
+
+        // Kuhaon ang tanang empleyado nga naka-order base sa ilang position/station
+        $employees = User::where('role', 'employee')->orderBy('position')->get();
+
+        // Kuhaon ang tanang shifts sulod nianang semanaha ug i-group base sa user_id ug petsa
+        $shifts = Shift::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->get()
+            ->groupBy(function($shift) {
+                return $shift->user_id . '_' . $shift->date;
+            });
+
+        return view('manager.master-schedule', compact('employees', 'startDate', 'endDate', 'shifts'));
     }
 }
