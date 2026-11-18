@@ -94,23 +94,37 @@
                         Availability
                     </a>
 
+                    @php
+                        $managerConflictCount = isset($sidebarConflictCount) ? $sidebarConflictCount : 0;
+                        if ($managerConflictCount == 0 && class_exists(\App\Models\Conflict::class)) {
+                            $managerConflictCount = \App\Models\Conflict::where('status', 'unresolved')->count();
+                        }
+                    @endphp
+
                     <a href="{{ route('manager.conflicts') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('manager.conflicts') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
                         <div class="flex items-center gap-3">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                             Conflicts
                         </div>
-                        @if(isset($sidebarConflictCount) && $sidebarConflictCount > 0)
-                            <span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{{ $sidebarConflictCount }}</span>
+                        @if($managerConflictCount > 0)
+                            <span class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{{ $managerConflictCount }}</span>
                         @endif
                     </a>
+
+                    @php
+                        $managerPendingCount = 0;
+                        if (class_exists(\App\Models\ShiftRequest::class)) {
+                            $managerPendingCount = \App\Models\ShiftRequest::where('status', 'Pending Review')->count();
+                        }
+                    @endphp
 
                     <a href="{{ route('manager.requests') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('manager.requests') ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-[#141f3d]' }}">
                         <div class="flex items-center gap-3">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Requests
                         </div>
-                        @if(isset($pendingShiftCount) && $pendingShiftCount > 0)
-                            <span class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{{ $pendingShiftCount }}</span>
+                        @if($managerPendingCount > 0)
+                            <span class="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{{ $managerPendingCount }}</span>
                         @endif
                     </a>
 
@@ -172,40 +186,132 @@
                 <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-gray-400 bg-gray-200/60 px-1.5 rounded h-5 my-auto">⌘K</span>
             </div>
 
-            <div class="flex items-center gap-4" x-data="{ notificationOpen: false }">
+            @php
+                $currentUser = auth()->user();
+                $isManagerOrAdmin = in_array($currentUser->role, ['manager', 'admin']);
+                
+                $managerPendingCount = 0;
+                $managerConflictCount = 0;
+                $employeeRequests = collect();
+                $latestEmployeeRequestId = 0;
+                $hasPersonalUpdates = false;
+
+                if ($isManagerOrAdmin) {
+                    if (class_exists(\App\Models\ShiftRequest::class)) {
+                        $managerPendingCount = \App\Models\ShiftRequest::where('status', 'Pending Review')->count();
+                    }
+                    $managerConflictCount = isset($sidebarConflictCount) ? $sidebarConflictCount : 0;
+                    if ($managerConflictCount == 0 && class_exists(\App\Models\Conflict::class)) {
+                        $managerConflictCount = \App\Models\Conflict::where('status', 'unresolved')->count();
+                    }
+                } else {
+                    if (class_exists(\App\Models\ShiftRequest::class)) {
+                        $employeeRequests = \App\Models\ShiftRequest::where('user_id', $currentUser->id)
+                                            ->whereIn('status', ['Approved', 'Rejected'])
+                                            ->latest()
+                                            ->take(5)
+                                            ->get();
+                        $hasPersonalUpdates = $employeeRequests->isNotEmpty();
+                        if ($hasPersonalUpdates) {
+                            // Kuhaon ang ID sa pinakabag-ong request para ma-compare sa nabasa na sa empleyado
+                            $latestEmployeeRequestId = $employeeRequests->first()->id;
+                        }
+                    }
+                }
+            @endphp
+
+            <!-- Alpine state: Gigamit ang latest ID aron kon naa pay mas bag-o, mo-notify gyud siya -->
+            <div class="flex items-center gap-4" x-data="{ 
+                notificationOpen: false,
+                latestId: {{ $latestEmployeeRequestId }},
+                lastReadId: parseInt(localStorage.getItem('worksync_emp_last_read_{{ auth()->id() }}') || '0'),
+                get hasNewEmployeeNotif() {
+                    return this.latestId > this.lastReadId;
+                },
+                markEmployeeRead() {
+                    this.lastReadId = this.latestId;
+                    localStorage.setItem('worksync_emp_last_read_{{ auth()->id() }}', this.latestId);
+                }
+            }">
                 <!-- Notifications Bell Popover -->
                 <div class="relative">
                     <button @click="notificationOpen = !notificationOpen" class="p-2 text-gray-500 hover:bg-gray-100 rounded-full relative">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+                        
+                        <!-- LOGIKA SA DOT: 
+                             - Kung Manager/Admin: Base sa database count.
+                             - Kung Employee: Mo-show ra kung ang latest ID sa database mas dako kaysa sa na-read na lastReadId.
+                        -->
+                        @if($isManagerOrAdmin)
+                            @if($managerPendingCount > 0 || $managerConflictCount > 0)
+                                <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+                            @endif
+                        @else
+                            @if($hasPersonalUpdates)
+                                <template x-if="hasNewEmployeeNotif">
+                                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+                                </template>
+                            @endif
+                        @endif
                     </button>
 
                     <!-- Popover Dropdown -->
                     <div x-show="notificationOpen" @click.away="notificationOpen = false" class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 py-3 z-50">
                         <div class="px-4 pb-2 border-b border-gray-100 flex items-center justify-between">
                             <span class="font-semibold text-sm">Notifications</span>
-                            <span class="text-xs text-blue-600">Active alerts</span>
+                            <span class="text-xs text-blue-600">
+                                @if($isManagerOrAdmin) Active alerts @else Personal Updates @endif
+                            </span>
                         </div>
                         <div class="divide-y divide-gray-100 max-h-72 overflow-y-auto text-sm">
-                            <!-- Conflict Alert Link -->
-                            <a href="{{ route('manager.conflicts') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
-                                <span class="bg-red-100 text-red-600 p-2 rounded-lg h-fit">⚠️</span>
-                                <div>
-                                    <div class="font-medium text-xs text-gray-900">Schedule Conflicts</div>
-                                    <p class="text-xs text-gray-500">Click to review overlapping schedules and availability.</p>
-                                    <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View Conflicts &rarr;</span>
-                                </div>
-                            </a>
+                            @if($isManagerOrAdmin)
+                                <!-- Manager & Admin Alerts -->
+                                @if($managerConflictCount > 0)
+                                    <a href="{{ route('manager.conflicts') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
+                                        <span class="bg-red-100 text-red-600 p-2 rounded-lg h-fit">⚠️</span>
+                                        <div>
+                                            <div class="font-medium text-xs text-gray-900">Schedule Conflicts ({{ $managerConflictCount }})</div>
+                                            <p class="text-xs text-gray-500">Click to review overlapping schedules and availability.</p>
+                                            <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View Conflicts &rarr;</span>
+                                        </div>
+                                    </a>
+                                @endif
 
-                            <!-- Pending Requests Alert Link -->
-                            <a href="{{ route('manager.requests') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
-                                <span class="bg-amber-100 text-amber-600 p-2 rounded-lg h-fit">📥</span>
-                                <div>
-                                    <div class="font-medium text-xs text-gray-900">Pending Requests</div>
-                                    <p class="text-xs text-gray-500">Review employee shift change and swap requests.</p>
-                                    <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">Review Requests &rarr;</span>
-                                </div>
-                            </a>
+                                @if($managerPendingCount > 0)
+                                    <a href="{{ route('manager.requests') }}" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
+                                        <span class="bg-amber-100 text-amber-600 p-2 rounded-lg h-fit">📥</span>
+                                        <div>
+                                            <div class="font-medium text-xs text-gray-900">Pending Requests ({{ $managerPendingCount }})</div>
+                                            <p class="text-xs text-gray-500">Review employee shift change and swap requests.</p>
+                                            <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">Review Requests &rarr;</span>
+                                        </div>
+                                    </a>
+                                @endif
+
+                                @if($managerConflictCount == 0 && $managerPendingCount == 0)
+                                    <div class="p-6 text-center text-gray-400 text-xs italic">
+                                        No active alerts. All requests resolved!
+                                    </div>
+                                @endif
+                            @else
+                                <!-- Employee Personal Notifications -->
+                                @forelse($employeeRequests as $req)
+                                    <a href="{{ route('requests') }}" @click="markEmployeeRead()" class="p-3 hover:bg-gray-50 flex gap-3 block transition">
+                                        <span class="p-2 rounded-lg h-fit {{ $req->status == 'Approved' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600' }}">
+                                            {{ $req->status == 'Approved' ? '✅' : '❌' }}
+                                        </span>
+                                        <div>
+                                            <div class="font-medium text-xs text-gray-900">Request {{ $req->status }}</div>
+                                            <p class="text-xs text-gray-500">Your shift change request has been {{ strtolower($req->status) }}.</p>
+                                            <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View Requests &rarr;</span>
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="p-6 text-center text-gray-400 text-xs italic">
+                                        No new personal notifications.
+                                    </div>
+                                @endforelse
+                            @endif
                         </div>
                     </div>
                 </div>
