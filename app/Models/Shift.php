@@ -21,4 +21,20 @@ class Shift extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    // Awtomatikong mupili kung Service Staff ba o Kitchen Staff base sa Station
+    public function getStaffCategoryAttribute()
+    {
+        $serviceStations = [
+            'Admin Cashier', 'Counter Op', 'Counter Cl', 'Food Warmer', 
+            'Dispatcher', 'Soda Tender', 'Jeds', 'Dining Annex', 
+            'Dining 2nd Floor', 'CIC', 'Maintenance'
+        ];
+
+        if (in_array($this->station, $serviceStations)) {
+            return 'Service Staff';
+        }
+
+        return 'Kitchen Staff';
+    }
 }

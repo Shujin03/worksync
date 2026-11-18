@@ -37,7 +37,7 @@
                             $period = Carbon\CarbonPeriod::create($startDate, $endDate);
                         @endphp
                         @foreach ($period as $date)
-                            <th class="p-3 text-center border-r border-blue-900/50 min-w-[140px]">
+                            <th class="p-3 text-center border-r border-blue-900/50 min-w-[150px]">
                                 <div class="font-bold">{{ strtoupper($date->format('D')) }}</div>
                                 <div class="text-[11px] text-gray-300 font-normal">{{ $date->format('M d') }}</div>
                             </th>
@@ -50,29 +50,39 @@
                             <!-- Name Column (Sticky Left) -->
                             <td class="p-3 border-r border-gray-200 bg-white font-medium text-gray-900 sticky left-0 z-10 w-52 truncate shadow-r">
                                 <div class="font-bold text-gray-900">{{ $employee->name }}</div>
-                                <div class="text-[11px] text-gray-500 font-normal">{{ $employee->position ?? 'General Staff' }}</div>
+                                @php
+                                    $firstActiveShift = $shifts->where('user_id', $employee->id)->first();
+                                    $categoryTitle = $firstActiveShift ? $firstActiveShift->staff_category : 'General Crew';
+                                @endphp
+                                <div class="text-[11px] text-blue-600 font-semibold">{{ $categoryTitle }}</div>
                             </td>
 
-                            <!-- Daily Shift Cells with Station -->
+                            <!-- Daily Shift Cells with Station Only -->
                             @foreach ($period as $date)
                                 @php
                                     $dayShift = $shifts->where('user_id', $employee->id)
                                                        ->where('date', $date->toDateString())
                                                        ->first();
                                 @endphp
-                                <td class="p-2 text-center border-r border-gray-200 min-w-[140px]">
+                                <td class="p-2 text-center border-r border-gray-200 min-w-[150px]">
                                     @if ($dayShift)
                                         @php
                                             $isRestDay = in_array(strtolower($dayShift->status), ['rd', 'rest day', 'off']);
                                             $isAwol = str_contains(strtolower($dayShift->status), 'awol');
                                         @endphp
-                                        <div class="p-2 rounded-lg shadow-xs space-y-1
+                                        <div class="p-2 rounded-lg shadow-xs space-y-1.5
                                             {{ $isRestDay ? 'bg-red-500 text-white' : ($isAwol ? 'bg-pink-500 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200') }}">
-                                            <!-- Station Badge -->
-                                            <div class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-amber-200/60 rounded text-amber-900 inline-block">
-                                                {{ $dayShift->station }}
-                                            </div>
-                                            <!-- Time Range -->
+                                            
+                                            <!-- Station Badge Only -->
+                                            @unless($isRestDay || $isAwol)
+                                                <div>
+                                                    <span class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-amber-200/70 rounded text-amber-900 inline-block">
+                                                        {{ $dayShift->station }}
+                                                    </span>
+                                                </div>
+                                            @endunless
+
+                                            <!-- Time Range or Status -->
                                             <div class="font-bold text-[11px]">
                                                 @if($dayShift->start_time && $dayShift->end_time)
                                                     {{ \Carbon\Carbon::parse($dayShift->start_time)->format('g:i A') }} - {{ \Carbon\Carbon::parse($dayShift->end_time)->format('g:i A') }}

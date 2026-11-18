@@ -217,7 +217,22 @@
                     </div>
                     <div>
                         <div class="text-sm font-semibold leading-tight">{{ auth()->user()->name ?? 'Guest' }}</div>
-                        <div class="text-xs text-gray-500">{{ auth()->user()->position ?? 'Dining Staff' }}</div>
+                        <div class="text-xs text-gray-500 font-medium">
+                            @if(auth()->user()->role === 'manager')
+                                Manager
+                            @elseif(auth()->user()->role === 'admin')
+                                Store Administrator
+                            @else
+                                @php
+                                    $todayShiftForUser = \App\Models\Shift::where('user_id', auth()->id())
+                                                        ->where('date', now()->toDateString())
+                                                        ->first();
+                                @endphp
+                                @if($todayShiftForUser)
+                                    {{ $todayShiftForUser->staff_category }}
+                                @endif
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
