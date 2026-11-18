@@ -9,7 +9,6 @@
             <p class="text-sm text-gray-500">Complete branch operational schedule and station assignments.</p>
         </div>
         
-        <!-- Week Navigator -->
         @php
             $currentRoute = request()->routeIs('manager.*') ? 'manager.master-schedule' : 'team.schedule';
         @endphp
@@ -32,15 +31,13 @@
             <table class="w-full border-collapse text-left text-xs">
                 <thead class="bg-[#0a1128] text-white sticky top-0 z-20">
                     <tr>
-                        <th class="p-3 border-r border-blue-900/50 sticky left-0 bg-[#0a1128] z-30 w-36 uppercase tracking-wider font-bold">Station</th>
-                        <th class="p-3 border-r border-blue-900/50 sticky left-36 bg-[#0a1128] z-35 w-48 uppercase tracking-wider font-bold shadow-r">Crew Name</th>
+                        <th class="p-3 border-r border-blue-900/50 sticky left-0 bg-[#0a1128] z-30 w-52 uppercase tracking-wider font-bold shadow-r">Crew Name</th>
                         
-                        <!-- 7 Days Columns (Mon - Sun) -->
                         @php
                             $period = Carbon\CarbonPeriod::create($startDate, $endDate);
                         @endphp
                         @foreach ($period as $date)
-                            <th class="p-3 text-center border-r border-blue-900/50 min-w-[120px]">
+                            <th class="p-3 text-center border-r border-blue-900/50 min-w-[140px]">
                                 <div class="font-bold">{{ strtoupper($date->format('D')) }}</div>
                                 <div class="text-[11px] text-gray-300 font-normal">{{ $date->format('M d') }}</div>
                             </th>
@@ -50,34 +47,39 @@
                 <tbody class="divide-y divide-gray-200 bg-white">
                     @forelse ($employees as $employee)
                         <tr class="hover:bg-blue-50/50 transition">
-                            <!-- Station Column (Sticky Left 1) -->
-                            <td class="p-3 border-r border-gray-200 bg-gray-50 font-semibold text-gray-700 sticky left-0 z-10 w-36 truncate">
-                                {{ $employee->position ?? 'General Staff' }}
-                            </td>
-                            <!-- Name Column (Sticky Left 2) -->
-                            <td class="p-3 border-r border-gray-200 bg-white font-medium text-gray-900 sticky left-36 z-10 w-48 truncate shadow-r">
-                                {{ $employee->name }}
+                            <!-- Name Column (Sticky Left) -->
+                            <td class="p-3 border-r border-gray-200 bg-white font-medium text-gray-900 sticky left-0 z-10 w-52 truncate shadow-r">
+                                <div class="font-bold text-gray-900">{{ $employee->name }}</div>
+                                <div class="text-[11px] text-gray-500 font-normal">{{ $employee->position ?? 'General Staff' }}</div>
                             </td>
 
-                            <!-- Daily Shift Cells -->
+                            <!-- Daily Shift Cells with Station -->
                             @foreach ($period as $date)
                                 @php
-                                    $key = $employee->id . '_' . $date->toDateString();
-                                    $dayShift = isset($shifts[$key]) ? $shifts[$key]->first() : null;
+                                    $dayShift = $shifts->where('user_id', $employee->id)
+                                                       ->where('date', $date->toDateString())
+                                                       ->first();
                                 @endphp
-                                <td class="p-2 text-center border-r border-gray-200 min-w-[120px]">
+                                <td class="p-2 text-center border-r border-gray-200 min-w-[140px]">
                                     @if ($dayShift)
                                         @php
                                             $isRestDay = in_array(strtolower($dayShift->status), ['rd', 'rest day', 'off']);
                                             $isAwol = str_contains(strtolower($dayShift->status), 'awol');
                                         @endphp
-                                        <div class="py-1.5 px-2 rounded-lg font-bold text-[11px] tracking-tight shadow-xs
-                                            {{ $isRestDay ? 'bg-red-500 text-white' : ($isAwol ? 'bg-pink-500 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300') }}">
-                                            @if($dayShift->start_time && $dayShift->end_time)
-                                                {{ \Carbon\Carbon::parse($dayShift->start_time)->format('g:i A') }} - {{ \Carbon\Carbon::parse($dayShift->end_time)->format('g:i A') }}
-                                            @else
-                                                {{ $dayShift->status }}
-                                            @endif
+                                        <div class="p-2 rounded-lg shadow-xs space-y-1
+                                            {{ $isRestDay ? 'bg-red-500 text-white' : ($isAwol ? 'bg-pink-500 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200') }}">
+                                            <!-- Station Badge -->
+                                            <div class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-amber-200/60 rounded text-amber-900 inline-block">
+                                                {{ $dayShift->station }}
+                                            </div>
+                                            <!-- Time Range -->
+                                            <div class="font-bold text-[11px]">
+                                                @if($dayShift->start_time && $dayShift->end_time)
+                                                    {{ \Carbon\Carbon::parse($dayShift->start_time)->format('g:i A') }} - {{ \Carbon\Carbon::parse($dayShift->end_time)->format('g:i A') }}
+                                                @else
+                                                    {{ $dayShift->status }}
+                                                @endif
+                                            </div>
                                         </div>
                                     @else
                                         <span class="text-gray-300 italic text-[11px]">-</span>
@@ -87,7 +89,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="p-6 text-center text-gray-500">No employees found in the system.</td>
+                            <td colspan="8" class="p-6 text-center text-gray-500">No employees found in the system.</td>
                         </tr>
                     @endforelse
                 </tbody>

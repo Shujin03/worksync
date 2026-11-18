@@ -36,7 +36,7 @@
             <p class="text-xs text-gray-500">Assigned shifts for today</p>
         </div>
 
-        <!-- Attendance Rate (Static Placeholder or Calculated) -->
+        <!-- Attendance Rate -->
         <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm space-y-2">
             <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Attendance Rate</div>
             <div class="flex items-baseline justify-between">
@@ -47,13 +47,18 @@
         </div>
 
         <!-- Pending Requests -->
-        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm space-y-2">
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm space-y-3">
             <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Pending Requests</div>
             <div class="flex items-baseline justify-between">
                 <span class="text-3xl font-bold text-gray-900">{{ $pendingRequestsCount }}</span>
                 <span class="text-xs font-medium text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">Requires attention</span>
             </div>
-            <p class="text-xs text-gray-500"><a href="{{ route('manager.requests') }}" class="text-blue-600 hover:underline font-medium">Review requests →</a></p>
+            <!-- Solid Amber Button -->
+            <div>
+                <a href="{{ route('manager.requests') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl text-xs transition shadow-sm">
+                    Review requests &rarr;
+                </a>
+            </div>
         </div>
     </div>
 
@@ -64,7 +69,10 @@
                 <h3 class="text-base font-bold text-gray-900">Today's Schedule</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Overview of shifts assigned for today.</p>
             </div>
-            <a href="{{ route('manager.schedules') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View full schedule &rarr;</a>
+            <!-- Solid Blue Button para sa View full schedule -->
+            <a href="{{ route('manager.master-schedule') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs transition shadow-sm">
+                View full schedule &rarr;
+            </a>
         </div>
 
         <div class="overflow-x-auto">

@@ -83,14 +83,13 @@ class ShiftController extends Controller
         
         $endDate = (clone $startDate)->endOfWeek();
 
-        // Kuhaon ang tanang empleyado nga naka-order base sa ilang position/station
-        $employees = User::where('role', 'employee')->orderBy('position')->get();
+        // Kuhaon ang tanang shifts sulod sa semana kauban ang user details
+        $shifts = Shift::with('user')
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->get();
 
-        // Kuhaon ang tanang shifts sulod nianang semanaha ug i-group base sa user_id ug petsa
-        $shifts = Shift::whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->get()
-            ->groupBy(function($shift) {
-                return $shift->user_id . '_' . $shift->date;
-            });
+        // Kuhaon ang tanang empleyado
+        $employees = User::where('role', 'employee')->get();
 
         return view('manager.master-schedule', compact('employees', 'startDate', 'endDate', 'shifts'));
     }

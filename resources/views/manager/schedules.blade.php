@@ -42,7 +42,7 @@
                     </div>
                     <div>
                         <div class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-0.5">{{ $fullDayName }}</div>
-                        <div class="text-sm font-bold text-gray-900">{{ $shift->user->name ?? 'Unassigned' }} — {{ $shift->station }}</div>
+                        <div class="text-sm font-bold text-gray-900">{{ $shift->user->name ?? 'Unassigned' }} — <span class="text-blue-700 bg-blue-100 px-2 py-0.5 rounded text-xs">{{ $shift->station }}</span></div>
                         <p class="text-xs text-gray-600 mt-0.5">
                             {{ \Carbon\Carbon::parse($shift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($shift->end_time)->format('g:i A') }} ({{ $shift->shift_type }})
                         </p>
@@ -102,10 +102,36 @@
                     </select>
                 </div>
 
-                <!-- Station Name -->
+                <!-- Station Dropdown Choices -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Station / Location</label>
-                    <input type="text" name="station" x-model="station" placeholder="e.g. Dining Station – North Branch" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <select name="station" x-model="station" required class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Select Station --</option>
+                        <optgroup label="Production Stations">
+                            <option value="PC">PC</option>
+                            <option value="Pantry">Pantry</option>
+                            <option value="Fry">Fry</option>
+                            <option value="Grill">Grill</option>
+                            <option value="Back Up Soda">Back Up Soda</option>
+                            <option value="Stockman">Stockman</option>
+                            <option value="CIC Kitchen">CIC Kitchen</option>
+                            <option value="Washer / Soda">Washer / Soda</option>
+                            <option value="Graveyard">Graveyard</option>
+                        </optgroup>
+                        <optgroup label="Service Stations">
+                            <option value="Admin Cashier">Admin Cashier</option>
+                            <option value="Counter Op">Counter Op</option>
+                            <option value="Counter Cl">Counter Cl</option>
+                            <option value="Food Warmer">Food Warmer</option>
+                            <option value="Dispatcher">Dispatcher</option>
+                            <option value="Soda Tender">Soda Tender</option>
+                            <option value="Jeds">Jeds</option>
+                            <option value="Dining Annex">Dining Annex</option>
+                            <option value="Dining 2nd Floor">Dining 2nd Floor</option>
+                            <option value="CIC">CIC</option>
+                            <option value="Maintenance">Maintenance</option>
+                        </optgroup>
+                    </select>
                 </div>
 
                 <!-- Shift Date -->
