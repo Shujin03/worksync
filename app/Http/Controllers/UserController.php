@@ -3,17 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\BranchContext;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
     /**
-     * Display a listing of all registered staff.
+     * Display a listing of all registered staff for the active branch.
      */
     public function index()
     {
-        $users = User::orderBy('created_at', 'desc')->get();
-        return view('users.index', compact('users'));
+        $activeBranch = BranchContext::activeBranch();
+        $users = BranchContext::scopeUsers(
+            User::orderBy('created_at', 'desc'),
+            $activeBranch
+        )->get();
+
+        return view('users.index', compact('users', 'activeBranch'));
     }
 
     /**
@@ -36,7 +42,7 @@ class UserController extends Controller
             'position' => $position,
         ]);
 
-        return redirect()->back()->with('success', "Role for {$user->name} updated to " . ucfirst($request->role));
+        return redirect()->back()->with('success', "Role for {$user->name} updated to " . ucfirst($request->role) . ".");
     }
 
     /**
@@ -53,5 +59,21 @@ class UserController extends Controller
         ]);
 
         return redirect()->back()->with('success', "Account status for {$user->name} set to " . ucfirst($request->status) . ".");
+    }
+
+    /**
+     * Update the specified user's assigned branch.
+     */
+    public function updateBranch(Request $request, User $user)
+    {
+        $request->validate([
+            'branch' => 'required|in:JB Lapu Lapu,JB Centro,JB Briones',
+        ]);
+
+        $user->update([
+            'branch' => $request->branch,
+        ]);
+
+        return redirect()->back()->with('success', "Assigned branch for {$user->name} updated to {$request->branch}.");
     }
 }

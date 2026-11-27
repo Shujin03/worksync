@@ -50,6 +50,17 @@
                     <x-input-error :messages="$errors->get('role')" class="mt-1 text-xs text-red-400" />
                 </div>
 
+                <!-- Branch Selection Dropdown -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1">Assigned Branch</label>
+                    <select name="branch" required class="w-full bg-[#0a1128] border border-blue-900/60 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition cursor-pointer">
+                        <option value="JB Lapu Lapu" {{ old('branch', 'JB Lapu Lapu') == 'JB Lapu Lapu' ? 'selected' : '' }}>JB Lapu Lapu</option>
+                        <option value="JB Centro" {{ old('branch') == 'JB Centro' ? 'selected' : '' }}>JB Centro</option>
+                        <option value="JB Briones" {{ old('branch') == 'JB Briones' ? 'selected' : '' }}>JB Briones</option>
+                    </select>
+                    <x-input-error :messages="$errors->get('branch')" class="mt-1 text-xs text-red-400" />
+                </div>
+
                 <!-- Password -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 uppercase tracking-wider mb-1">Password</label>

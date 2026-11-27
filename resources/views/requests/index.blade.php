@@ -30,7 +30,7 @@
                     <span class="text-xs text-gray-400">{{ $req->created_at->diffForHumans() }}</span>
                 </div>
             @empty
-                <div class="p-6 text-center text-sm text-gray-500">Wala pa kay gihimo nga shift requests.</div>
+                <div class="p-6 text-center text-sm text-gray-500">You haven't submitted any shift requests yet.</div>
             @endforelse
         </div>
     </div>

@@ -4,17 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Shift;
 use App\Models\User;
-use Illuminate\Http\Request;
+use App\Support\BranchContext;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class ShiftController extends Controller
 {
     public function index()
     {
-        $shifts = Shift::with('user')->orderBy('date', 'asc')->get();
-        $users = User::all();
+        $activeBranch = BranchContext::activeBranch();
 
-        return view('manager.schedules', compact('shifts', 'users'));
+        $shifts = BranchContext::scopeShifts(
+            Shift::with('user')->orderBy('date', 'asc'),
+            $activeBranch
+        )->get();
+
+        $users = BranchContext::scopeUsers(
+            User::orderBy('name'),
+            $activeBranch
+        )->get();
+
+        return view('manager.schedules', compact('shifts', 'users', 'activeBranch'));
     }
 
     public function store(Request $request)
@@ -76,21 +86,28 @@ class ShiftController extends Controller
 
     public function masterSchedule(Request $request)
     {
+        $activeBranch = BranchContext::activeBranch();
+
         // Kuhaon ang start date sa semana (default karong semanaha)
-        $startDate = $request->input('date') 
-            ? Carbon::parse($request->input('date'))->startOfWeek() 
+        $startDate = $request->input('date')
+            ? Carbon::parse($request->input('date'))->startOfWeek()
             : Carbon::now()->startOfWeek();
-        
+
         $endDate = (clone $startDate)->endOfWeek();
 
-        // Kuhaon ang tanang shifts sulod sa semana kauban ang user details
-        $shifts = Shift::with('user')
-            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
-            ->get();
+        // Kuhaon ang shifts sulod sa semana sa active branch kauban ang user details
+        $shifts = BranchContext::scopeShifts(
+            Shift::with('user')
+                ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()]),
+            $activeBranch
+        )->get();
 
-        // Kuhaon ang tanang empleyado
-        $employees = User::where('role', 'employee')->get();
+        // Kuhaon ang mga empleyado sa active branch
+        $employees = BranchContext::scopeUsers(
+            User::where('role', 'employee'),
+            $activeBranch
+        )->get();
 
-        return view('manager.master-schedule', compact('employees', 'startDate', 'endDate', 'shifts'));
+        return view('manager.master-schedule', compact('employees', 'startDate', 'endDate', 'shifts', 'activeBranch'));
     }
 }

@@ -9,6 +9,28 @@
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900 flex h-screen overflow-hidden">
 
+    @php
+        $branches = [
+            'JB Lapu Lapu' => ['code' => 'LL', 'location' => 'Lapu-Lapu City, Cebu'],
+            'JB Centro'    => ['code' => 'CT', 'location' => 'Mandaue / Centro, Cebu'],
+            'JB Briones'   => ['code' => 'BR', 'location' => 'Cebu City, Cebu'],
+        ];
+
+        $isAdmin = auth()->user()->role === 'admin';
+        $userBranch = in_array(auth()->user()->branch ?? '', array_keys($branches))
+            ? auth()->user()->branch
+            : 'JB Lapu Lapu';
+
+        $activeBranchName = $isAdmin
+            ? session('active_branch', $userBranch)
+            : $userBranch;
+
+        if (!array_key_exists($activeBranchName, $branches)) {
+            $activeBranchName = 'JB Lapu Lapu';
+        }
+        $activeBranch = $branches[$activeBranchName];
+    @endphp
+
     <!-- SIDEBAR -->
     <aside class="w-64 bg-[#0a1128] text-white flex flex-col p-4 shrink-0 h-screen">
         <!-- Top Section (Logo, Branch, and Scrollable Navigation) -->
@@ -21,17 +43,76 @@
                 <span class="text-xl font-bold tracking-wide">WorkSync</span>
             </div>
 
-            <!-- Branch Switcher -->
-            <div class="bg-[#141f3d] p-3 rounded-xl flex items-center justify-between border border-blue-900/50 cursor-pointer">
-                <div class="flex items-center gap-3">
-                    <div class="bg-blue-600/30 text-blue-400 font-semibold text-xs px-2 py-1 rounded">NB</div>
-                    <div>
-                        <div class="text-sm font-semibold">North Branch</div>
-                        <div class="text-xs text-gray-400">Manila, Philippines</div>
+            <!-- Branch Switcher (Admin can switch; Manager/Employee locked to assigned branch) -->
+            @if ($isAdmin)
+                <div class="relative" x-data="{ branchOpen: false }">
+                    <button
+                        type="button"
+                        @click="branchOpen = !branchOpen"
+                        class="w-full bg-[#141f3d] hover:bg-[#1a2952] p-3 rounded-xl flex items-center justify-between border border-blue-900/50 cursor-pointer transition text-left"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div class="bg-blue-600/30 text-blue-400 font-semibold text-xs px-2 py-1 rounded">
+                                {{ $activeBranch['code'] }}
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold">{{ $activeBranchName }}</div>
+                                <div class="text-xs text-gray-400">{{ $activeBranch['location'] }}</div>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-gray-400 transition-transform" :class="{ 'rotate-90': branchOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Branch Dropdown -->
+                    <div
+                        x-show="branchOpen"
+                        @click.away="branchOpen = false"
+                        x-transition
+                        class="mt-2 bg-[#141f3d] border border-blue-800/70 rounded-xl p-1.5 shadow-xl space-y-1 z-40"
+                    >
+                        @foreach ($branches as $branchName => $meta)
+                            <form method="POST" action="{{ route('branch.switch') }}">
+                                @csrf
+                                <input type="hidden" name="branch" value="{{ $branchName }}">
+                                <button
+                                    type="submit"
+                                    class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition cursor-pointer {{ $branchName === $activeBranchName ? 'bg-blue-600 text-white font-semibold' : 'text-gray-300 hover:bg-[#1e2e5a]' }}"
+                                >
+                                    <div class="flex items-center gap-2.5 text-left">
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold {{ $branchName === $activeBranchName ? 'bg-white/20 text-white' : 'bg-blue-600/20 text-blue-400' }}">
+                                            {{ $meta['code'] }}
+                                        </span>
+                                        <div>
+                                            <div class="leading-tight">{{ $branchName }}</div>
+                                            <div class="text-[10px] {{ $branchName === $activeBranchName ? 'text-blue-100' : 'text-gray-400' }}">
+                                                {{ $meta['location'] }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @if ($branchName === $activeBranchName)
+                                        <span class="text-[10px] uppercase tracking-wider font-bold">Active</span>
+                                    @endif
+                                </button>
+                            </form>
+                        @endforeach
                     </div>
                 </div>
-                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            </div>
+            @else
+                <div class="w-full bg-[#141f3d] p-3 rounded-xl flex items-center justify-between border border-blue-900/50 text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-blue-600/30 text-blue-400 font-semibold text-xs px-2 py-1 rounded">
+                            {{ $activeBranch['code'] }}
+                        </div>
+                        <div>
+                            <div class="text-sm font-semibold">{{ $activeBranchName }}</div>
+                            <div class="text-xs text-gray-400">{{ $activeBranch['location'] }}</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Assigned</span>
+                </div>
+            @endif
 
             <!-- Navigation Links -->
             <div class="text-xs font-semibold text-gray-400 uppercase px-2 mb-2">Workspace</div>
@@ -177,13 +258,117 @@
     <!-- MAIN CONTENT WRAPPER -->
     <div class="flex-1 flex flex-col h-screen overflow-y-auto bg-gray-50">
         <!-- TOPBAR -->
-        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0">
+        <header
+            class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0"
+            x-data="{
+                searchQuery: '',
+                filterRows() {
+                    const q = this.searchQuery.trim().toLowerCase();
+                    const mainEl = document.querySelector('main');
+                    if (!mainEl) return;
+
+                    const rows = mainEl.querySelectorAll('table tbody tr');
+                    if (!rows.length) return;
+
+                    rows.forEach((row) => {
+                        const text = row.innerText.toLowerCase();
+                        row.style.display = (!q || text.includes(q)) ? '' : 'none';
+                    });
+                },
+                jumpToMatch() {
+                    const q = this.searchQuery.trim().toLowerCase();
+                    if (!q) return;
+
+                    const mainEl = document.querySelector('main');
+                    const hasTableRows = mainEl && mainEl.querySelectorAll('table tbody tr').length > 0;
+                    if (hasTableRows) {
+                        this.filterRows();
+                        return;
+                    }
+
+                    @if (in_array(auth()->user()->role, ['manager', 'admin']))
+                        if (q.includes('user') || q.includes('role') || q.includes('approve') || q.includes('pending')) {
+                            @if (auth()->user()->role === 'admin')
+                                window.location.href = '{{ route('users.index') }}';
+                                return;
+                            @endif
+                        }
+                        if (q.includes('emp') || q.includes('staff')) {
+                            window.location.href = '{{ route('manager.employees.index') }}';
+                            return;
+                        }
+                        if (q.includes('conflict')) {
+                            window.location.href = '{{ route('manager.conflicts') }}';
+                            return;
+                        }
+                        if (q.includes('req')) {
+                            window.location.href = '{{ route('manager.requests') }}';
+                            return;
+                        }
+                        if (q.includes('att')) {
+                            window.location.href = '{{ route('manager.attendance') }}';
+                            return;
+                        }
+                        if (q.includes('avail')) {
+                            window.location.href = '{{ route('manager.availability') }}';
+                            return;
+                        }
+                        if (q.includes('master')) {
+                            window.location.href = '{{ route('manager.master-schedule') }}';
+                            return;
+                        }
+                        if (q.includes('sched') || q.includes('shift')) {
+                            window.location.href = '{{ route('manager.schedules') }}';
+                            return;
+                        }
+                    @else
+                        if (q.includes('req')) {
+                            window.location.href = '{{ route('requests') }}';
+                            return;
+                        }
+                        if (q.includes('att')) {
+                            window.location.href = '{{ route('attendance') }}';
+                            return;
+                        }
+                        if (q.includes('avail') || q.includes('school')) {
+                            window.location.href = '{{ route('availability') }}';
+                            return;
+                        }
+                        if (q.includes('team')) {
+                            window.location.href = '{{ route('team.schedule') }}';
+                            return;
+                        }
+                        if (q.includes('sched') || q.includes('shift')) {
+                            window.location.href = '{{ route('schedule') }}';
+                            return;
+                        }
+                    @endif
+                }
+            }"
+        >
             <div class="relative w-96">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </span>
-                <input type="text" placeholder="Search employees, shifts, requests..." class="w-full pl-9 pr-10 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500">
-                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-gray-400 bg-gray-200/60 px-1.5 rounded h-5 my-auto">⌘K</span>
+                <input
+                    x-ref="globalSearchInput"
+                    x-model="searchQuery"
+                    @input="filterRows()"
+                    @keydown.enter.prevent="jumpToMatch()"
+                    @keydown.escape="searchQuery = ''; filterRows(); $event.target.blur();"
+                    type="text"
+                    placeholder="Search employees, shifts, requests..."
+                    class="w-full pl-9 pr-8 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                >
+                <button
+                    x-show="searchQuery.length > 0"
+                    type="button"
+                    @click="searchQuery = ''; filterRows();"
+                    title="Clear search"
+                    class="absolute inset-y-0 right-3 flex items-center text-xs text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                    ✕
+                </button>
             </div>
 
             @php
@@ -341,6 +526,16 @@
 
         <!-- PAGE CONTENT -->
         <main class="p-8">
+            @if (session('success'))
+                <div class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if ($errors->has('branch'))
+                <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
+                    {{ $errors->first('branch') }}
+                </div>
+            @endif
             @yield('content')
         </main>
     </div>

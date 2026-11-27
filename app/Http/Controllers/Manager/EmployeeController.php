@@ -3,35 +3,45 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
-use App\Models\Shift;
 use App\Models\User;
+use App\Support\BranchContext;
 use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
 {
     public function index(Request $request)
     {
+        $activeBranch = BranchContext::activeBranch();
         $search = $request->input('search');
 
-        $employees = User::when($search, function ($query, $search) {
-                return $query->where('name', 'like', "%{$search}%")
-                             ->orWhere('email', 'like', "%{$search}%")
-                             ->orWhere('role', 'like', "%{$search}%");
+        $employees = BranchContext::scopeUsers(
+            User::where('role', 'employee'),
+            $activeBranch
+        )
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('position', 'like', "%{$search}%");
+                });
             })
-            ->orderBy('name', 'asc')
-            ->paginate(10);
+            ->orderBy('name')
+            ->get();
 
-        return view('manager.employees.index', compact('employees', 'search'));
+        return view('manager.employees.index', compact('employees', 'activeBranch', 'search'));
     }
 
     public function show(User $user)
     {
-        // Direktang pagkuha sa mga recent shifts sa maong empleyado
-        $shifts = Shift::where('user_id', $user->id)
-            ->orderBy('date', 'desc')
-            ->take(5)
-            ->get();
+        $activeBranch = BranchContext::activeBranch();
 
-        return view('manager.employees.show', compact('user', 'shifts'));
+        $isInBranch = BranchContext::scopeUsers(
+            User::where('id', $user->id),
+            $activeBranch
+        )->exists();
+
+        abort_unless($isInBranch, 404);
+
+        return view('manager.employees.show', compact('user', 'activeBranch'));
     }
 }

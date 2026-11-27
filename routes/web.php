@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
+use App\Support\BranchContext;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Manager\RequestController as ManagerRequestController;
 use App\Http\Controllers\Manager\EmployeeController;
@@ -29,29 +31,43 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ----------------------------------------------------
     Route::get('/home', function () {
         $user = Auth::user();
+        $activeBranch = BranchContext::activeBranch($user);
 
         // Role check: Render Manager Dashboard for Manager/Admin
         if (in_array($user->role, ['manager', 'admin'])) {
             $today = now()->toDateString();
 
-            // Fetch total registered employees
-            $totalEmployees = User::where('role', 'employee')->count();
+            // Fetch total registered employees for active branch
+            $totalEmployees = BranchContext::scopeUsers(
+                User::where('role', 'employee'),
+                $activeBranch
+            )->count();
 
-            // Fetch scheduled shifts for today
-            $todayShifts = Shift::where('date', $today)->get();
+            // Fetch scheduled shifts for today in active branch
+            $todayShifts = BranchContext::scopeShifts(
+                Shift::where('date', $today),
+                $activeBranch
+            )->get();
             $scheduledShiftsCount = $todayShifts->count();
 
-            // Fetch pending shift requests count
-            $pendingRequestsCount = ShiftRequest::where('status', 'Pending Review')->count();
+            // Fetch pending shift requests count in active branch
+            $pendingRequestsCount = BranchContext::scopeShiftRequests(
+                ShiftRequest::where('status', 'Pending Review'),
+                $activeBranch
+            )->count();
 
-            // Fetch today's schedule list with user details
-            $todaysSchedule = Shift::with('user')->where('date', $today)->get();
+            // Fetch today's schedule list with user details in active branch
+            $todaysSchedule = BranchContext::scopeShifts(
+                Shift::with('user')->where('date', $today),
+                $activeBranch
+            )->get();
 
             return view('home.manager', compact(
                 'totalEmployees',
                 'scheduledShiftsCount',
                 'pendingRequestsCount',
-                'todaysSchedule'
+                'todaysSchedule',
+                'activeBranch'
             ));
         }
 
@@ -69,12 +85,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->where('status', 'Pending Review')
             ->count();
 
-        return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts', 'pendingRequestsCount'));
+        return view('home.index', compact('nextShift', 'shiftCount', 'upcomingShifts', 'pendingRequestsCount', 'activeBranch'));
     })->name('home');
 
     Route::get('/dashboard', function () {
         return redirect()->route('home');
     })->name('dashboard');
+
+    Route::post('/branch/switch', function (Request $request) {
+        $user = Auth::user();
+
+        if ($user->role !== 'admin') {
+            $assignedBranch = BranchContext::activeBranch($user);
+            session(['active_branch' => $assignedBranch]);
+
+            return redirect()->back()->withErrors([
+                'branch' => 'Only the Admin can switch across branches. Your account is assigned to ' . $assignedBranch . '.',
+            ]);
+        }
+
+        $request->validate([
+            'branch' => ['required', 'string', 'in:JB Lapu Lapu,JB Centro,JB Briones'],
+        ]);
+
+        session(['active_branch' => $request->branch]);
+
+        return redirect()->back()->with('success', 'Switched active branch to ' . $request->branch . '.');
+    })->name('branch.switch');
 
     // ----------------------------------------------------
     // EMPLOYEE PORTAL (Employee, Manager, Admin)
@@ -145,7 +182,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.updateStatus');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
-    });
+        Route::patch('/users/{user}/branch', [UserController::class, 'updateBranch'])->name('users.updateBranch');
+        });
 
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

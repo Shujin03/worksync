@@ -32,6 +32,7 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'role' => ['required', 'string', 'in:admin,manager,employee'],
+            'branch' => ['required', 'string', 'in:JB Lapu Lapu,JB Centro,JB Briones'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
@@ -49,7 +50,7 @@ class RegisteredUserController extends Controller
             'status' => 'pending',
             'position' => $position,
             'department' => 'Operations',
-            'branch' => 'North Branch',
+            'branch' => $request->branch,
             'password' => Hash::make($request->password),
         ]);
 

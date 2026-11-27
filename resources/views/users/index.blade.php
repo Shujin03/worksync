@@ -1,21 +1,37 @@
 @extends('layouts.worksync')
 
 @section('content')
+@php
+    $branches = ['JB Lapu Lapu', 'JB Centro', 'JB Briones'];
+@endphp
 <div class="max-w-6xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">User Management</h1>
-            <p class="text-sm text-gray-500 mt-1">Review registered accounts, approve pending users, elevate roles, and manage store staff permissions.</p>
+            <p class="text-sm text-gray-500 mt-1">Review registered accounts, approve pending users, assign branches, and manage store staff roles.</p>
         </div>
-        <div class="bg-blue-50 text-blue-700 text-xs font-semibold px-4 py-2 rounded-xl border border-blue-100">
-            Total Staff: {{ $users->count() }}
+        <div class="flex items-center gap-2">
+            @if (!empty($activeBranch))
+                <span class="bg-slate-100 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200">
+                    Branch: {{ $activeBranch }}
+                </span>
+            @endif
+            <div class="bg-blue-50 text-blue-700 text-xs font-semibold px-4 py-2 rounded-xl border border-blue-100">
+                Total Staff: {{ $users->count() }}
+            </div>
         </div>
     </div>
 
     @if (session('success'))
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium">
             {{ session('success') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ $errors->first() }}
         </div>
     @endif
 
@@ -37,6 +53,9 @@
                     @foreach ($users as $user)
                         @php
                             $status = $user->status ?? 'approved';
+                            $assignedBranch = in_array($user->branch ?? '', $branches, true)
+                                ? $user->branch
+                                : 'JB Lapu Lapu';
                             $statusBadge = match ($status) {
                                 'approved' => 'bg-emerald-100 text-emerald-700',
                                 'rejected' => 'bg-red-100 text-red-700',
@@ -70,7 +89,7 @@
                                 </span>
                             </td>
                             <td class="p-4 font-medium text-gray-600">{{ $user->position ?? 'Dining Staff' }}</td>
-                            <td class="p-4 text-gray-500">{{ $user->branch ?? 'North Branch' }}</td>
+                            <td class="p-4 text-gray-600 font-medium">{{ $assignedBranch }}</td>
                             <td class="p-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-2">
                                     @if ($status !== 'approved')
@@ -103,10 +122,22 @@
                                         </form>
                                     @endif
 
+                                    <form method="POST" action="{{ route('users.updateBranch', $user->id) }}" class="inline-flex items-center">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="branch" onchange="this.form.submit()" aria-label="Assign Branch" class="bg-gray-50 border border-gray-300 rounded-lg text-xs py-1.5 px-2.5 text-gray-700 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                            @foreach ($branches as $branchOption)
+                                                <option value="{{ $branchOption }}" {{ $assignedBranch === $branchOption ? 'selected' : '' }}>
+                                                    {{ $branchOption }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </form>
+
                                     <form method="POST" action="{{ route('users.updateRole', $user->id) }}" class="inline-flex items-center gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <select name="role" onchange="this.form.submit()" class="bg-gray-50 border border-gray-300 rounded-lg text-xs py-1.5 px-2.5 text-gray-700 focus:outline-none focus:border-blue-500 cursor-pointer">
+                                        <select name="role" onchange="this.form.submit()" aria-label="Assign Role" class="bg-gray-50 border border-gray-300 rounded-lg text-xs py-1.5 px-2.5 text-gray-700 focus:outline-none focus:border-blue-500 cursor-pointer">
                                             <option value="employee" {{ $user->role === 'employee' ? 'selected' : '' }}>Employee</option>
                                             <option value="manager" {{ $user->role === 'manager' ? 'selected' : '' }}>Manager</option>
                                             <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>Admin</option>
