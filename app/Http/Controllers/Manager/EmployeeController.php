@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
+use App\Models\Shift;
 use App\Models\User;
+use App\Models\UserAvailability;
 use App\Support\BranchContext;
 use Illuminate\Http\Request;
 
@@ -26,7 +28,8 @@ class EmployeeController extends Controller
                 });
             })
             ->orderBy('name')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('manager.employees.index', compact('employees', 'activeBranch', 'search'));
     }
@@ -42,6 +45,20 @@ class EmployeeController extends Controller
 
         abort_unless($isInBranch, 404);
 
-        return view('manager.employees.show', compact('user', 'activeBranch'));
+        $shifts = Shift::where('user_id', $user->id)
+            ->orderBy('date', 'desc')
+            ->orderBy('start_time', 'desc')
+            ->get();
+
+        $availabilities = UserAvailability::where('user_id', $user->id)
+            ->get()
+            ->keyBy('day_of_week');
+
+        return view('manager.employees.show', compact(
+            'user',
+            'activeBranch',
+            'shifts',
+            'availabilities'
+        ));
     }
 }

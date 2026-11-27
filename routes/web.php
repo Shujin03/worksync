@@ -128,9 +128,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Team Schedule Matrix (Read-only para makita sa empleyado kinsa ilang mga kakuyog)
         Route::get('/team-schedule', [ShiftController::class, 'masterSchedule'])->name('team.schedule');
 
-        // CONTROLLER-DRIVEN AVAILABILITY ROUTES
+        // CONTROLLER-DRIVEN AVAILABILITY & STUDY LOAD ROUTES
         Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability');
         Route::post('/availability', [AvailabilityController::class, 'store'])->name('availability.store');
+        Route::post('/availability/study-load', [AvailabilityController::class, 'storeStudyLoad'])->name('availability.study-load.store');
+        Route::delete('/availability/study-load/{studyLoad}', [AvailabilityController::class, 'destroyStudyLoad'])->name('availability.study-load.destroy');
 
         // CONTROLLER-DRIVEN REQUESTS ROUTES
         Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
@@ -160,8 +162,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
         Route::delete('/shifts/{shift}', [ShiftController::class, 'destroy'])->name('shifts.destroy');
 
-        // Manager Availability View
+        // Manager Availability View & Approval
         Route::get('/manager/availability', [AvailabilityController::class, 'managerIndex'])->name('manager.availability');
+        Route::patch('/manager/availability/{availability}/approval', [AvailabilityController::class, 'approveAvailability'])->name('manager.availability.approval');
 
         // Shift Requests Management
         Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
@@ -183,7 +186,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
         Route::patch('/users/{user}/branch', [UserController::class, 'updateBranch'])->name('users.updateBranch');
-        });
+    });
 
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
