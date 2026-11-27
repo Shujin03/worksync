@@ -4,7 +4,7 @@
 <div class="max-w-6xl mx-auto space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Employee Availabilities</h1>
-        <p class="text-sm text-gray-500 mt-0.5">Overview of preferred working hours submitted by team members.</p>
+        <p class="text-sm text-gray-500 mt-0.5">Overview of preferred working hours submitted by team members (defaults to available unless updated).</p>
     </div>
 
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -28,7 +28,13 @@
                                     @foreach(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as $day)
                                         @php
                                             $avail = $user->availabilities->firstWhere('day_of_week', $day);
-                                            $isAvail = $avail ? $avail->is_available : false;
+                                            $isAvail = $avail ? (bool) $avail->is_available : true;
+                                            $startFormatted = ($avail && $avail->start_time)
+                                                ? \Carbon\Carbon::parse($avail->start_time)->format('g:i A')
+                                                : '8:00 AM';
+                                            $endFormatted = ($avail && $avail->end_time)
+                                                ? \Carbon\Carbon::parse($avail->end_time)->format('g:i A')
+                                                : '5:00 PM';
                                         @endphp
                                         <div class="p-3 rounded-xl border text-xs {{ $isAvail ? 'bg-emerald-50/40 border-emerald-200' : 'bg-gray-50 border-gray-200' }}">
                                             <div class="flex justify-between items-center mb-1">
@@ -37,12 +43,15 @@
                                                     {{ $isAvail ? 'Available' : 'Off' }}
                                                 </span>
                                             </div>
-                                            @if($isAvail && $avail->start_time && $avail->end_time)
+                                            @if($isAvail)
                                                 <div class="text-emerald-700 font-medium mt-1">
-                                                    {{ \Carbon\Carbon::parse($avail->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($avail->end_time)->format('g:i A') }}
+                                                    {{ $startFormatted }} – {{ $endFormatted }}
+                                                    @if(!$avail)
+                                                        <span class="text-[10px] text-emerald-600/80 block">Default schedule</span>
+                                                    @endif
                                                 </div>
                                             @else
-                                                <div class="text-gray-400 mt-1 italic">No hours set</div>
+                                                <div class="text-gray-400 mt-1 italic">Marked unavailable</div>
                                             @endif
                                         </div>
                                     @endforeach

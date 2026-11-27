@@ -1,14 +1,68 @@
 @extends('layouts.worksync')
 
 @section('content')
-<div class="max-w-7xl mx-auto space-y-6">
+<div class="max-w-7xl mx-auto space-y-6" x-data="{
+    fixModalOpen: false,
+    editingShift: {
+        id: null,
+        userId: '',
+        userName: '',
+        station: '',
+        date: '',
+        startTime: '',
+        endTime: '',
+        shiftType: 'Regular',
+        status: 'Scheduled',
+        updateUrl: ''
+    },
+    openFixModal(conflict) {
+        const s = conflict.shift || {};
+        this.editingShift = {
+            id: s.id,
+            userId: s.user_id || (conflict.user ? conflict.user.id : ''),
+            userName: conflict.user ? conflict.user.name : 'Employee',
+            station: s.station || '',
+            date: s.date || '',
+            startTime: (s.start_time || '').substring(0, 5),
+            endTime: (s.end_time || '').substring(0, 5),
+            shiftType: s.shift_type || 'Regular',
+            status: s.status || 'Scheduled',
+            updateUrl: `/shifts/${s.id}`
+        };
+        this.fixModalOpen = true;
+    }
+}">
     <!-- Header -->
-    <div class="flex justify-between items-center">
+    <div class="flex flex-wrap justify-between items-center gap-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Schedule Conflicts</h1>
             <p class="text-sm text-gray-500 mt-0.5">Review shifts that overlap with school schedules or unavailable employee hours.</p>
         </div>
+        <div class="flex items-center gap-3">
+            <span class="bg-red-50 text-red-700 text-xs font-semibold px-4 py-2 rounded-xl border border-red-200">
+                Active Conflicts: {{ count($conflicts) }}
+            </span>
+            <a href="{{ route('manager.schedules') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-3.5 py-2 rounded-xl text-xs transition">
+                Full Schedule View &rarr;
+            </a>
+        </div>
     </div>
+
+    @if (session('success'))
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+            <ul class="list-disc list-inside space-y-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <!-- Conflicts List -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -19,7 +73,7 @@
                         <th class="p-4">Employee</th>
                         <th class="p-4">Shift Date & Time</th>
                         <th class="p-4">Conflict Issue</th>
-                        <th class="p-4">Action</th>
+                        <th class="p-4 text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -34,6 +88,9 @@
                                 <div class="text-xs text-gray-500">
                                     {{ \Carbon\Carbon::parse($conflict['shift']->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($conflict['shift']->end_time)->format('g:i A') }}
                                 </div>
+                                @if(!empty($conflict['shift']->station))
+                                    <div class="text-[11px] text-blue-600 font-medium mt-0.5">Station: {{ $conflict['shift']->station }}</div>
+                                @endif
                             </td>
                             <td class="p-4">
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
@@ -42,10 +99,19 @@
                                 </span>
                                 <div class="text-xs text-gray-500 mt-1">{{ $conflict['details'] }}</div>
                             </td>
-                            <td class="p-4 whitespace-nowrap">
-                                <a href="{{ route('manager.schedules') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition">
-                                    Change Shift
-                                </a>
+                            <td class="p-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        @click='openFixModal(@json($conflict))'
+                                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer"
+                                    >
+                                        Fix Shift
+                                    </button>
+                                    <a href="{{ route('manager.schedules') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-xl text-xs transition">
+                                        Schedule
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -61,6 +127,70 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Quick Fix Shift Modal -->
+    <div
+        x-show="fixModalOpen"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+    >
+        <div @click.away="fixModalOpen = false" class="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">Resolve Shift Conflict</h2>
+                    <p class="text-xs text-gray-500" x-text="'Employee: ' + editingShift.userName"></p>
+                </div>
+                <button type="button" @click="fixModalOpen = false" class="text-gray-400 hover:text-gray-600 text-lg font-bold">&times;</button>
+            </div>
+
+            <form method="POST" :action="editingShift.updateUrl" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <input type="hidden" name="user_id" :value="editingShift.userId">
+                <input type="hidden" name="shift_type" :value="editingShift.shiftType">
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Station</label>
+                    <input type="text" name="station" x-model="editingShift.station" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Shift Date</label>
+                    <input type="date" name="date" x-model="editingShift.date" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Start Time</label>
+                        <input type="time" name="start_time" x-model="editingShift.startTime" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">End Time</label>
+                        <input type="time" name="end_time" x-model="editingShift.endTime" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Status</label>
+                    <select name="status" x-model="editingShift.status" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500 bg-white">
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="fixModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow transition cursor-pointer">
+                        Save & Re-check Conflict
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

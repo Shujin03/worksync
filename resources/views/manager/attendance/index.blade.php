@@ -28,6 +28,7 @@
                     <tr class="border-b border-gray-200 text-gray-500 text-xs uppercase bg-gray-50">
                         <th class="p-4 whitespace-nowrap">Employee</th>
                         <th class="p-4 whitespace-nowrap">Date</th>
+                        <th class="p-4 whitespace-nowrap">Shift Time</th>
                         <th class="p-4 whitespace-nowrap">Time In</th>
                         <th class="p-4 whitespace-nowrap">Time Out</th>
                         <th class="p-4 whitespace-nowrap">Status</th>
@@ -35,12 +36,25 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-gray-700">
                     @forelse ($records as $record)
+                        @php
+                            $dateKey = \Carbon\Carbon::parse($record->date)->toDateString();
+                            $shift = isset($shiftsByKey) ? $shiftsByKey->get($record->user_id . '_' . $dateKey) : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition">
                             <td class="p-4 font-semibold text-gray-900 whitespace-nowrap">
                                 {{ $record->user->name ?? 'Unknown' }}
                             </td>
                             <td class="p-4 text-gray-600 whitespace-nowrap">
                                 {{ \Carbon\Carbon::parse($record->date)->format('M d, Y') }}
+                            </td>
+                            <td class="p-4 text-gray-600 whitespace-nowrap">
+                                @if ($shift && $shift->start_time && $shift->end_time)
+                                    {{ \Carbon\Carbon::parse($shift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($shift->end_time)->format('g:i A') }}
+                                @elseif (!empty($record->shift_time) && $record->shift_time !== 'No Shift Assigned')
+                                    {{ $record->shift_time }}
+                                @else
+                                    <span class="text-gray-400">No shift assigned</span>
+                                @endif
                             </td>
                             <td class="p-4 text-gray-600 whitespace-nowrap">
                                 {{ $record->time_in ? \Carbon\Carbon::parse($record->time_in)->format('h:i A') : '--:--' }}
@@ -57,7 +71,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="p-6 text-center text-sm text-gray-500">Walay nakit-an nga attendance records.</td>
+                            <td colspan="6" class="p-6 text-center text-sm text-gray-500">Walay nakit-an nga attendance records.</td>
                         </tr>
                     @endforelse
                 </tbody>

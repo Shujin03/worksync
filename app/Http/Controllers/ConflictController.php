@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Shift;
 use App\Models\SchoolSchedule;
 use App\Models\UserAvailability;
@@ -10,7 +9,7 @@ use Carbon\Carbon;
 
 class ConflictController extends Controller
 {
-    public function index()
+    public static function detectConflicts(): array
     {
         $shifts = Shift::with('user')->get();
         $conflicts = [];
@@ -22,32 +21,42 @@ class ConflictController extends Controller
             $shiftDate = Carbon::parse($shift->date);
             $dayName = $shiftDate->format('l'); // Monday, Tuesday, etc.
 
+            $shiftStart = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
+            $shiftEnd = $shift->end_time ? Carbon::parse($shift->end_time)->format('H:i:s') : null;
+
             // 1. Check Availability Conflict (Marked Unavailable / Off)
             $availability = UserAvailability::where('user_id', $user->id)
                 ->where('day_of_week', $dayName)
                 ->first();
 
-            // Kung naka-record ang availability ug 'is_available' kay false (0)
-            if ($availability && !$availability->is_available) {
+            // Kung walay record, default available (08:00:00 - 17:00:00)
+            $isAvailable = $availability ? (bool) $availability->is_available : true;
+
+            if (!$isAvailable) {
                 $conflicts[] = [
                     'shift' => $shift,
                     'user' => $user,
                     'conflict_type' => 'Marked Unavailable',
                     'details' => "Employee marked {$dayName} as Unavailable/Off.",
                 ];
-                continue; // Skip na sa sunod kung naay unavailable conflict na
+                continue;
             }
 
-            // 2. Check Time Overlap batok sa Availability Hours (kung na-set ang start/end time ug naa sa gawas sa gi-set nga oras)
-            if ($availability && $availability->is_available && $availability->start_time && $availability->end_time) {
-                if ($shift->start_time < $availability->start_time || $shift->end_time > $availability->end_time) {
-                    $conflicts[] = [
-                        'shift' => $shift,
-                        'user' => $user,
-                        'conflict_type' => 'Outside Available Hours',
-                        'details' => "Shift time (" . Carbon::parse($shift->start_time)->format('g:i A') . " - " . Carbon::parse($shift->end_time)->format('g:i A') . ") exceeds available hours (" . Carbon::parse($availability->start_time)->format('g:i A') . " - " . Carbon::parse($availability->end_time)->format('g:i A') . ").",
-                    ];
-                }
+            // 2. Check Time Overlap batok sa Availability Hours (o default 08:00 - 17:00)
+            $availStart = ($availability && $availability->start_time)
+                ? Carbon::parse($availability->start_time)->format('H:i:s')
+                : '08:00:00';
+            $availEnd = ($availability && $availability->end_time)
+                ? Carbon::parse($availability->end_time)->format('H:i:s')
+                : '17:00:00';
+
+            if ($shiftStart && $shiftEnd && ($shiftStart < $availStart || $shiftEnd > $availEnd)) {
+                $conflicts[] = [
+                    'shift' => $shift,
+                    'user' => $user,
+                    'conflict_type' => 'Outside Available Hours',
+                    'details' => "Shift time (" . Carbon::parse($shiftStart)->format('g:i A') . " - " . Carbon::parse($shiftEnd)->format('g:i A') . ") exceeds available hours (" . Carbon::parse($availStart)->format('g:i A') . " - " . Carbon::parse($availEnd)->format('g:i A') . ").",
+                ];
             }
 
             // 3. Check School Schedule Overlap
@@ -56,17 +65,26 @@ class ConflictController extends Controller
                 ->get();
 
             foreach ($schoolSchedules as $school) {
-                if ($shift->start_time < $school->end_time && $shift->end_time > $school->start_time) {
+                $schoolStart = $school->start_time ? Carbon::parse($school->start_time)->format('H:i:s') : null;
+                $schoolEnd = $school->end_time ? Carbon::parse($school->end_time)->format('H:i:s') : null;
+
+                if ($shiftStart && $shiftEnd && $schoolStart && $schoolEnd && ($shiftStart < $schoolEnd && $shiftEnd > $schoolStart)) {
                     $conflicts[] = [
                         'shift' => $shift,
                         'user' => $user,
                         'conflict_type' => 'School Schedule Overlap',
-                        'details' => "School Class: " . Carbon::parse($school->start_time)->format('g:i A') . " - " . Carbon::parse($school->end_time)->format('g:i A'),
+                        'details' => "School Class: " . Carbon::parse($schoolStart)->format('g:i A') . " - " . Carbon::parse($schoolEnd)->format('g:i A'),
                     ];
                 }
             }
         }
 
+        return $conflicts;
+    }
+
+    public function index()
+    {
+        $conflicts = self::detectConflicts();
         return view('manager.conflicts', compact('conflicts'));
     }
 }

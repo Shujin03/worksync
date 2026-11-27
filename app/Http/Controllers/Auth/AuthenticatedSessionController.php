@@ -26,6 +26,23 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $user = Auth::user();
+        $status = $user->status ?? 'approved';
+
+        if ($status !== 'approved') {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $message = $status === 'rejected'
+                ? 'Your account registration was rejected. Please contact the administrator.'
+                : 'Your account is pending Admin approval. Please wait before signing in.';
+
+            return redirect()->route('login')->withErrors([
+                'email' => $message,
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

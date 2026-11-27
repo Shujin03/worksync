@@ -38,4 +38,20 @@ class UserController extends Controller
 
         return redirect()->back()->with('success', "Role for {$user->name} updated to " . ucfirst($request->role));
     }
+
+    /**
+     * Update the specified user's approval status.
+     */
+    public function updateStatus(Request $request, User $user)
+    {
+        $request->validate([
+            'status' => 'required|in:approved,rejected,pending',
+        ]);
+
+        $user->update([
+            'status' => $request->status,
+        ]);
+
+        return redirect()->back()->with('success', "Account status for {$user->name} set to " . ucfirst($request->status) . ".");
+    }
 }

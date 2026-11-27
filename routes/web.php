@@ -9,6 +9,7 @@ use App\Http\Controllers\ShiftRequestController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\ConflictController;
+use App\Http\Controllers\AttendanceController as EmployeeAttendanceController;
 use App\Models\Shift;
 use App\Models\ShiftRequest;
 use App\Models\User;
@@ -28,28 +29,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ----------------------------------------------------
     Route::get('/home', function () {
         $user = Auth::user();
-        
+
         // Role check: Render Manager Dashboard for Manager/Admin
         if (in_array($user->role, ['manager', 'admin'])) {
             $today = now()->toDateString();
-            
+
             // Fetch total registered employees
             $totalEmployees = User::where('role', 'employee')->count();
-            
+
             // Fetch scheduled shifts for today
             $todayShifts = Shift::where('date', $today)->get();
             $scheduledShiftsCount = $todayShifts->count();
-            
+
             // Fetch pending shift requests count
             $pendingRequestsCount = ShiftRequest::where('status', 'Pending Review')->count();
-            
+
             // Fetch today's schedule list with user details
             $todaysSchedule = Shift::with('user')->where('date', $today)->get();
 
             return view('home.manager', compact(
-                'totalEmployees', 
-                'scheduledShiftsCount', 
-                'pendingRequestsCount', 
+                'totalEmployees',
+                'scheduledShiftsCount',
+                'pendingRequestsCount',
                 'todaysSchedule'
             ));
         }
@@ -59,7 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->where('date', '>=', now()->toDateString())
             ->orderBy('date', 'asc')
             ->get();
-        
+
         $nextShift = $upcomingShifts->first();
         $shiftCount = $upcomingShifts->count();
 
@@ -98,9 +99,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
         Route::post('/requests', [ShiftRequestController::class, 'store'])->name('requests.store');
 
-        Route::get('/attendance', function () {
-            return view('attendance.index');
-        })->name('attendance');
+        // CONTROLLER-DRIVEN EMPLOYEE ATTENDANCE ROUTES
+        Route::get('/attendance', [EmployeeAttendanceController::class, 'index'])->name('attendance');
+        Route::post('/attendance/punch', [EmployeeAttendanceController::class, 'punch'])->name('attendance.punch');
     });
 
     // ----------------------------------------------------
@@ -110,14 +111,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Shift Management Schedule View & Store Action
         Route::get('/manager/schedules', [ShiftController::class, 'index'])->name('manager.schedules');
         Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
-        
+
         // Master Schedule Matrix View para sa Manager ug Admin
         Route::get('/manager/master-schedule', [ShiftController::class, 'masterSchedule'])->name('manager.master-schedule');
 
         // Attendance Tracker & Reports Routes
         Route::get('/manager/attendance', [AttendanceController::class, 'index'])->name('manager.attendance');
         Route::get('/manager/reports', [AttendanceController::class, 'reports'])->name('manager.reports');
-        
+
         // Edit & Delete shift routes:
         Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
         Route::delete('/shifts/{shift}', [ShiftController::class, 'destroy'])->name('shifts.destroy');
@@ -141,6 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ADMIN PORTAL (Admin Only)
     // ----------------------------------------------------
     Route::middleware(['role:admin'])->group(function () {
+        Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.updateStatus');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
     });

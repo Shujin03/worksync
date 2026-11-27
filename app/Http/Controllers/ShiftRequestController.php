@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\ShiftRequest;
+use App\Models\Shift;
 use Illuminate\Support\Facades\Auth;
 
 class ShiftRequestController extends Controller
@@ -42,13 +43,28 @@ class ShiftRequestController extends Controller
         return view('manager.requests.index', compact('allRequests'));
     }
 
-    // I-update sa manager ang status (Approved / Rejected)
+    // I-update sa manager ang status (Approved / Rejected) + apply schedule update
     public function updateStatus(Request $request, $id)
     {
+        $request->validate([
+            'status' => 'required|in:Approved,Rejected',
+        ]);
+
         $shiftRequest = ShiftRequest::findOrFail($id);
-        $shiftRequest->status = $request->input('status'); // 'Approved' o 'Rejected'
+        $shiftRequest->status = $request->input('status');
         $shiftRequest->save();
 
-        return redirect()->back()->with('success', 'Request status updated successfully!');
+        // Kung Approved ug Time-Off / Leave, tangtangon ang shift sa user sa target_date kung naa
+        if ($shiftRequest->status === 'Approved' && str_contains(strtolower($shiftRequest->request_type), 'leave')) {
+            Shift::where('user_id', $shiftRequest->user_id)
+                ->where('date', $shiftRequest->target_date)
+                ->delete();
+        }
+
+        $message = $shiftRequest->status === 'Approved'
+            ? 'Request approved and schedule updated!'
+            : 'Request rejected.';
+
+        return redirect()->back()->with('success', $message);
     }
 }

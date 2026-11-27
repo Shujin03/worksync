@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -28,7 +29,19 @@ class AttendanceController extends Controller
             ->orderBy('time_in', 'desc')
             ->paginate(10);
 
-        return view('manager.attendance.index', compact('records', 'date', 'search'));
+        $userIds = $records->pluck('user_id')->unique()->filter();
+        $dates = $records->pluck('date')->map(function ($d) {
+            return \Carbon\Carbon::parse($d)->toDateString();
+        })->unique();
+
+        $shiftsByKey = Shift::whereIn('user_id', $userIds)
+            ->whereIn('date', $dates)
+            ->get()
+            ->keyBy(function ($shift) {
+                return $shift->user_id . '_' . \Carbon\Carbon::parse($shift->date)->toDateString();
+            });
+
+        return view('manager.attendance.index', compact('records', 'date', 'search', 'shiftsByKey'));
     }
 
     // Para sa Attendance Reports & Rate
