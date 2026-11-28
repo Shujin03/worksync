@@ -1,64 +1,64 @@
 @extends('layouts.worksync')
 
 @section('content')
-<div class="max-w-6xl mx-auto space-y-6">
+<div class="max-w-6xl mx-auto space-y-4 sm:space-y-6 min-w-0">
     <!-- Welcome Banner -->
-    <div class="bg-gradient-to-r from-[#0a1128] to-blue-900 text-white p-6 rounded-2xl shadow-lg flex items-center justify-between">
-        <div>
-            <h1 class="text-2xl font-bold">Welcome back, {{ auth()->user()->name }}! 👋</h1>
-            <p class="text-blue-200 text-sm mt-1">Here is what's happening at North Branch today.</p>
+    <div class="bg-gradient-to-r from-[#0a1128] to-blue-900 text-white p-4 sm:p-6 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold break-words">Welcome back, {{ auth()->user()->name }}! 👋</h1>
+            <p class="text-blue-200 text-xs sm:text-sm mt-1">Here is what's happening at {{ session('active_branch', auth()->user()->branch ?? 'North Branch') }} today.</p>
         </div>
-        <div class="hidden md:block text-right">
+        <div class="sm:text-right shrink-0">
             <div class="text-xs text-blue-300">Current Shift Status</div>
-            <div class="text-sm font-semibold bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full mt-1 border border-emerald-500/30">Active & On Time</div>
+            <span class="inline-block text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full mt-1 border border-emerald-500/30">Active & On Time</span>
         </div>
     </div>
 
     <!-- Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <div class="text-xs text-gray-500 font-medium">Scheduled Hours</div>
             <div class="text-2xl font-bold text-gray-900 mt-1">38.5 hrs</div>
             <div class="text-xs text-emerald-600 font-medium mt-1">↑ +2.5 hrs vs last week</div>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
-            <span class="text-xs font-semibold text-gray-400 uppercase">Pending Requests</span>
-            <p class="text-3xl font-bold text-amber-600 mt-2">{{ $pendingRequestsCount ?? 0 }}</p>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
+            <span class="text-xs font-semibold text-gray-400 uppercase block">Pending Requests</span>
+            <p class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1.5">{{ $pendingRequestsCount ?? 0 }}</p>
             <span class="text-xs text-gray-500">Awaiting manager approval</span>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <div class="text-xs text-gray-500 font-medium">Attendance Rate</div>
             <div class="text-2xl font-bold text-emerald-600 mt-1">98.4%</div>
             <div class="text-xs text-gray-400 font-medium mt-1">Last 30 days</div>
         </div>
-        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <span class="text-xs text-gray-500 uppercase">Upcoming Shifts</span>
-            <h3 class="text-2xl font-bold text-gray-900">{{ $shiftCount ?? 0 }} Shifts</h3>
-            <p class="text-xs text-gray-400">This week</p>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
+            <span class="text-xs text-gray-500 uppercase block">Upcoming Shifts</span>
+            <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ $shiftCount ?? 0 }} Shifts</h3>
+            <p class="text-xs text-gray-400 mt-1">This week</p>
         </div>
     </div>
 
     <!-- Next Shift Card & Quick Actions -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="lg:col-span-2 bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <h3 class="text-base font-bold text-gray-900 mb-4">Your Next Shift</h3>
-            
+
             @if(isset($nextShift) && $nextShift)
-                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-center justify-between">
-                    <div class="flex items-center gap-4">
-                        <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[60px]">
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[60px] shrink-0">
                             <div class="text-xs uppercase">{{ \Carbon\Carbon::parse($nextShift->date)->format('D') }}</div>
                             <div class="text-lg">{{ \Carbon\Carbon::parse($nextShift->date)->format('d') }}</div>
                         </div>
-                        <div>
-                            <div class="text-sm font-bold text-gray-900">{{ $nextShift->station }}</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-gray-900 truncate">{{ $nextShift->station }}</div>
                             <p class="text-xs text-gray-600 mt-0.5">
-                                {{ \Carbon\Carbon::parse($nextShift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($nextShift->end_time)->format('g:i A') }} 
+                                {{ \Carbon\Carbon::parse($nextShift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($nextShift->end_time)->format('g:i A') }}
                                 ({{ \Carbon\Carbon::parse($nextShift->start_time)->diffInHours(\Carbon\Carbon::parse($nextShift->end_time)) }} hrs)
                             </p>
                         </div>
                     </div>
-                    <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full">
+                    <span class="bg-emerald-100 text-emerald-700 font-semibold text-xs px-3 py-1 rounded-full self-start sm:self-center shrink-0">
                         {{ $nextShift->status ?? 'Confirmed' }}
                     </span>
                 </div>
@@ -69,7 +69,7 @@
             @endif
         </div>
 
-        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between">
+        <div class="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between min-w-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900 mb-3">Quick Actions</h3>
                 <div class="space-y-2">
