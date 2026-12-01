@@ -408,7 +408,9 @@
                 $managerPendingCount = 0;
                 $managerConflictCount = 0;
                 $employeeRequests = collect();
+                $employeeRevisedShifts = collect();
                 $latestEmployeeRequestId = 0;
+                $latestRevisedShiftSignature = '';
                 $hasPersonalUpdates = false;
 
                 if ($isManagerOrAdmin) {
@@ -426,11 +428,25 @@
                                             ->latest()
                                             ->take(5)
                                             ->get();
-                        $hasPersonalUpdates = $employeeRequests->isNotEmpty();
-                        if ($hasPersonalUpdates) {
-                            $latestEmployeeRequestId = $employeeRequests->first()->id;
+                        if ($employeeRequests->isNotEmpty()) {
+                            $latestEmployeeRequestId = (int) $employeeRequests->first()->id;
                         }
                     }
+
+                    if (class_exists(\App\Models\Shift::class) && \Illuminate\Support\Facades\Schema::hasColumn('shifts', 'schedule_revised_at')) {
+                        $employeeRevisedShifts = \App\Models\Shift::where('user_id', $currentUser->id)
+                                                ->whereNotNull('schedule_revised_at')
+                                                ->orderByDesc('schedule_revised_at')
+                                                ->orderByDesc('id')
+                                                ->take(5)
+                                                ->get();
+                        if ($employeeRevisedShifts->isNotEmpty()) {
+                            $firstRev = $employeeRevisedShifts->first();
+                            $latestRevisedShiftSignature = $firstRev->id . ':' . (string) $firstRev->schedule_revised_at;
+                        }
+                    }
+
+                    $hasPersonalUpdates = $employeeRequests->isNotEmpty() || $employeeRevisedShifts->isNotEmpty();
                 }
             @endphp
 
@@ -438,12 +454,16 @@
                 notificationOpen: false,
                 latestId: {{ $latestEmployeeRequestId }},
                 lastReadId: parseInt(localStorage.getItem('worksync_emp_last_read_{{ auth()->id() }}') || '0'),
+                latestRevSig: @js($latestRevisedShiftSignature),
+                lastReadRevSig: localStorage.getItem('worksync_emp_rev_sig_read_{{ auth()->id() }}') || '',
                 get hasNewEmployeeNotif() {
-                    return this.latestId > this.lastReadId;
+                    return (this.latestId > this.lastReadId) || (this.latestRevSig !== '' && this.latestRevSig !== this.lastReadRevSig);
                 },
                 markEmployeeRead() {
                     this.lastReadId = this.latestId;
                     localStorage.setItem('worksync_emp_last_read_{{ auth()->id() }}', this.latestId);
+                    this.lastReadRevSig = this.latestRevSig;
+                    localStorage.setItem('worksync_emp_rev_sig_read_{{ auth()->id() }}', this.latestRevSig);
                 }
             }">
                 <!-- Notifications Bell Popover -->
@@ -502,7 +522,24 @@
                                     </div>
                                 @endif
                             @else
-                                @forelse($employeeRequests as $req)
+                                @foreach($employeeRevisedShifts as $revShift)
+                                    <a href="{{ route('schedule') }}" @click="markEmployeeRead()" class="p-3 hover:bg-gray-50 flex gap-3 transition">
+                                        <span class="bg-blue-100 text-blue-600 p-2 rounded-lg h-fit">🗓️</span>
+                                        <div>
+                                            <div class="font-medium text-xs text-gray-900">Schedule Updated</div>
+                                            <p class="text-xs text-gray-500">
+                                                {{ \Carbon\Carbon::parse($revShift->date)->format('M d, Y') }} •
+                                                {{ \Carbon\Carbon::parse($revShift->start_time)->format('g:i A') }}–{{ \Carbon\Carbon::parse($revShift->end_time)->format('g:i A') }}
+                                                @if($revShift->station)
+                                                    ({{ $revShift->station }})
+                                                @endif
+                                            </p>
+                                            <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View My Schedule &rarr;</span>
+                                        </div>
+                                    </a>
+                                @endforeach
+
+                                @foreach($employeeRequests as $req)
                                     <a href="{{ route('requests') }}" @click="markEmployeeRead()" class="p-3 hover:bg-gray-50 flex gap-3 transition">
                                         <span class="p-2 rounded-lg h-fit {{ $req->status == 'Approved' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600' }}">
                                             {{ $req->status == 'Approved' ? '✅' : '❌' }}
@@ -513,11 +550,13 @@
                                             <span class="text-[10px] text-blue-600 font-semibold mt-1 inline-block">View Requests &rarr;</span>
                                         </div>
                                     </a>
-                                @empty
+                                @endforeach
+
+                                @if($employeeRevisedShifts->isEmpty() && $employeeRequests->isEmpty())
                                     <div class="p-6 text-center text-gray-400 text-xs italic">
                                         No new personal notifications.
                                     </div>
-                                @endforelse
+                                @endif
                             @endif
                         </div>
                     </div>
@@ -551,7 +590,7 @@
             </div>
         </header>
 
-<!-- PAGE CONTENT -->
+        <!-- PAGE CONTENT -->
         <main class="p-4 sm:p-6 2xl:p-8 flex-1 w-full min-w-0">
             @if (session('success'))
                 <div class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium">

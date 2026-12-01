@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Models\ShiftRequest;
 use App\Models\Shift;
@@ -44,22 +46,27 @@ class ShiftRequestController extends Controller
     }
 
     // I-update sa manager ang status (Approved / Rejected) + apply schedule update
-    public function updateStatus(Request $request, $id)
+public function updateStatus(Request $request, $id)
     {
         $request->validate([
             'status' => 'required|in:Approved,Rejected',
         ]);
 
         $shiftRequest = ShiftRequest::findOrFail($id);
-        $shiftRequest->status = $request->input('status');
-        $shiftRequest->save();
 
-        // Kung Approved ug Time-Off / Leave, tangtangon ang shift sa user sa target_date kung naa
-        if ($shiftRequest->status === 'Approved' && str_contains(strtolower($shiftRequest->request_type), 'leave')) {
-            Shift::where('user_id', $shiftRequest->user_id)
-                ->where('date', $shiftRequest->target_date)
-                ->delete();
-        }
+        DB::transaction(function () use ($request, $shiftRequest) {
+            $shiftRequest->status = $request->input('status');
+            $shiftRequest->save();
+
+            $type = strtolower((string) $shiftRequest->request_type);
+            $isLeaveOrTimeOff = str_contains($type, 'leave') || str_contains($type, 'time off') || str_contains($type, 'time-off');
+
+            if ($shiftRequest->status === 'Approved' && $isLeaveOrTimeOff && $shiftRequest->target_date) {
+                Shift::where('user_id', $shiftRequest->user_id)
+                    ->whereDate('date', Carbon::parse($shiftRequest->target_date)->toDateString())
+                    ->delete();
+            }
+        });
 
         $message = $shiftRequest->status === 'Approved'
             ? 'Request approved and schedule updated!'

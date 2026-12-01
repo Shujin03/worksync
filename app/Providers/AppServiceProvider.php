@@ -5,24 +5,20 @@ namespace App\Providers;
 use App\Models\Shift;
 use App\Models\ShiftRequest;
 use App\Models\UserAvailability;
+use App\Support\BranchContext;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         if ($this->app->environment('production') || str_starts_with((string) config('app.url'), 'https://')) {
@@ -33,32 +29,52 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer('*', function ($view) {
-            // 1. Pending Shift Requests Count para sa Requests menu
-            $pendingShiftCount = ShiftRequest::where('status', 'Pending Review')->count();
-
-            // 2. Dynamic Conflict Count para sa Conflicts menu sa Sidebar
+            $pendingShiftCount = 0;
             $sidebarConflictCount = 0;
-            if (auth()->check() && in_array(auth()->user()->role, ['manager', 'admin'])) {
-                $shifts = Shift::with('user')->get();
-                foreach ($shifts as $shift) {
-                    $user = $shift->user;
-                    if (!$user) {
-                        continue;
-                    }
 
-                    $dayName = Carbon::parse($shift->date)->format('l');
-                    $availability = UserAvailability::where('user_id', $user->id)
-                        ->where('day_of_week', $dayName)
-                        ->first();
+            try {
+                if (Schema::hasTable('shift_requests')) {
+                    $pendingShiftCount = ShiftRequest::where('status', 'Pending Review')->count();
+                }
 
-                    if (($availability && !$availability->is_available) ||
-                        ($availability && $availability->is_available && $availability->start_time && $availability->end_time && ($shift->start_time < $availability->start_time || $shift->end_time > $availability->end_time))) {
-                        $sidebarConflictCount++;
+                if (
+                    auth()->check()
+                    && in_array(auth()->user()->role, ['manager', 'admin'])
+                    && Schema::hasTable('shifts')
+                    && Schema::hasTable('user_availabilities')
+                ) {
+                    $activeBranch = BranchContext::activeBranch();
+                    $shifts = BranchContext::scopeShifts(Shift::with('user'), $activeBranch)->get();
+
+                    foreach ($shifts as $shift) {
+                        if (!$shift->user || !$shift->date) {
+                            continue;
+                        }
+
+                        $dayName = Carbon::parse($shift->date)->format('l');
+                        $availability = UserAvailability::where('user_id', $shift->user->id)
+                            ->where('day_of_week', $dayName)
+                            ->first();
+
+                        if (!$availability) {
+                            continue;
+                        }
+
+                        $unavailableDay = !$availability->is_available;
+                        $outsideWindow = $availability->is_available
+                            && $availability->start_time
+                            && $availability->end_time
+                            && ($shift->start_time < $availability->start_time || $shift->end_time > $availability->end_time);
+
+                        if ($unavailableDay || $outsideWindow) {
+                            $sidebarConflictCount++;
+                        }
                     }
                 }
+            } catch (\Throwable $e) {
+                // Likayan ang crash kung wala pa ready ang DB o table
             }
 
-            // I-pass ang duha ka variables sa tanang views
             $view->with(compact('pendingShiftCount', 'sidebarConflictCount'));
         });
     }

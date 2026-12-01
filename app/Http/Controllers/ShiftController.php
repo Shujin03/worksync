@@ -52,30 +52,55 @@ class ShiftController extends Controller
         return redirect()->back()->with('success', 'Shift successfully created!');
     }
 
-    public function update(Request $request, Shift $shift)
-    {
-        $request->validate([
-            'user_id'    => 'required|exists:users,id',
-            'station'    => 'required|string|max:255',
-            'date'       => 'required|date',
-            'start_time' => 'required',
-            'end_time'   => 'required',
-            'shift_type' => 'nullable|string',
-            'status'     => 'required|string',
-        ]);
+public function update(Request $request, Shift $shift)
+{
+    $request->validate([
+        'user_id'    => 'required|exists:users,id',
+        'station'    => 'required|string|max:255',
+        'date'       => 'required|date',
+        'start_time' => 'required',
+        'end_time'   => 'required',
+        'shift_type' => 'nullable|string',
+        'status'     => 'required|string',
+    ]);
 
-        $shift->update([
-            'user_id'    => $request->user_id,
-            'station'    => $request->station,
-            'date'       => $request->date,
-            'start_time' => $request->start_time,
-            'end_time'   => $request->end_time,
-            'shift_type' => $request->shift_type ?? 'Regular',
-            'status'     => $request->status,
-        ]);
+    $newUserId = (int) $request->user_id;
+    $newStation = trim((string) $request->station);
+    $newDate = Carbon::parse($request->date)->toDateString();
+    $newStartTime = Carbon::parse($request->start_time)->format('H:i:s');
+    $newEndTime = Carbon::parse($request->end_time)->format('H:i:s');
+    $newShiftType = $request->shift_type ?? 'Regular';
+    $newStatus = $request->status;
 
-        return redirect()->route('manager.schedules')->with('success', 'Shift successfully updated!');
+    $oldDate = $shift->date ? Carbon::parse($shift->date)->toDateString() : null;
+    $oldStartTime = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
+    $oldEndTime = $shift->end_time ? Carbon::parse($shift->end_time)->format('H:i:s') : null;
+
+    $scheduleChanged =
+        (int) $shift->user_id !== $newUserId ||
+        trim((string) $shift->station) !== $newStation ||
+        $oldDate !== $newDate ||
+        $oldStartTime !== $newStartTime ||
+        $oldEndTime !== $newEndTime;
+
+    $updateData = [
+        'user_id'    => $newUserId,
+        'station'    => $newStation,
+        'date'       => $newDate,
+        'start_time' => $newStartTime,
+        'end_time'   => $newEndTime,
+        'shift_type' => $newShiftType,
+        'status'     => $newStatus,
+    ];
+
+    if ($scheduleChanged) {
+        $updateData['schedule_revised_at'] = Carbon::now();
     }
+
+    $shift->update($updateData);
+
+    return redirect()->route('manager.schedules')->with('success', 'Shift successfully updated!');
+}
 
     public function destroy(Shift $shift)
     {

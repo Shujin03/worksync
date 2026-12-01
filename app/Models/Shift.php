@@ -14,7 +14,15 @@ class Shift extends Model
         'end_time',
         'shift_type',
         'status',
+        'schedule_revised_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'schedule_revised_at' => 'datetime',
+        ];
+    }
 
     // Relasyon padulong sa User (Employee)
     public function user()
@@ -26,8 +34,8 @@ class Shift extends Model
     public function getStaffCategoryAttribute()
     {
         $serviceStations = [
-            'Admin Cashier', 'Counter Op', 'Counter Cl', 'Food Warmer', 
-            'Dispatcher', 'Soda Tender', 'Jeds', 'Dining Annex', 
+            'Admin Cashier', 'Counter Op', 'Counter Cl', 'Food Warmer',
+            'Dispatcher', 'Soda Tender', 'Jeds', 'Dining Annex',
             'Dining 2nd Floor', 'CIC', 'Maintenance'
         ];
 
