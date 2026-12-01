@@ -1,7 +1,61 @@
 @extends('layouts.worksync')
 
 @section('content')
-<div x-data="{ openModal: false, editMode: false, shiftId: '', userId: '', station: '', date: '', startTime: '', endTime: '', shiftType: 'Regular', status: 'Upcoming' }" class="max-w-6xl mx-auto space-y-6">
+<div x-data="{
+        openModal: false,
+        editMode: false,
+        shiftId: '',
+        userId: '',
+        station: '',
+        date: '',
+        startTime: '',
+        endTime: '',
+        shiftType: 'Regular',
+        status: 'Upcoming',
+        parseMinutes(timeStr) {
+            if (!timeStr) return null;
+            const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+            if (!match) return null;
+
+            let hours = parseInt(match[1], 10);
+            const minutes = parseInt(match[2], 10);
+            const meridiem = match[4] ? match[4].toUpperCase() : null;
+
+            if (meridiem === 'PM' && hours < 12) hours += 12;
+            if (meridiem === 'AM' && hours === 12) hours = 0;
+
+            const total = hours * 60 + minutes;
+            return total === 0 ? 1440 : total;
+        },
+        get shiftTypeMismatchMessage() {
+    const type = (this.shiftType || 'Regular').trim().toLowerCase();
+    if (type === 'regular' || type === '') return '';
+
+    const startMin = this.parseMinutes(this.startTime);
+    const endMinRaw = this.parseMinutes(this.endTime);
+    if (startMin === null || endMinRaw === null) return '';
+
+    let endMin = endMinRaw;
+    if (endMin <= startMin) {
+        endMin += 1440;
+    }
+
+    if (type === 'opening' && (startMin < 240 || startMin > 450 || endMin > 1170)) {
+        return 'Opening shift does not match the assigned schedule hours.';
+    }
+
+    if ((type === 'mid shift' || type === 'mid') && (startMin < 450 || startMin > 870 || endMin > 1350)) {
+        return 'Mid Shift does not match the assigned schedule hours.';
+    }
+
+    if (type === 'closing' && (startMin < 840 && endMin < 1320)) {
+        return 'Closing shift does not match the assigned schedule hours.';
+    }
+
+    return '';
+}
+     }"
+     class="max-w-6xl mx-auto space-y-6">
 
     <!-- Header & Create Button -->
     <div class="flex justify-between items-center">
@@ -10,9 +64,9 @@
             <p class="text-sm text-gray-500">Review, assign, and manage employee weekly shifts.</p>
         </div>
         
-        <button @click="editMode = false; shiftId = ''; userId = ''; station = ''; date = ''; startTime = ''; endTime = ''; openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+        <button @click="editMode = false; shiftId = ''; userId = ''; station = ''; date = ''; startTime = ''; endTime = ''; shiftType = 'Regular'; status = 'Upcoming'; openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-             Create New Shift
+            Create New Shift
         </button>
     </div>
 
@@ -20,6 +74,18 @@
     @if(session('success'))
         <div class="p-4 bg-emerald-100 border border-emerald-200 text-emerald-700 rounded-xl text-sm">
             {{ session('success') }}
+        </div>
+    @endif
+
+    <!-- Validation Error Alert -->
+    @if($errors->any())
+        <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm space-y-1">
+            <div class="font-semibold">Unable to save shift:</div>
+            <ul class="list-disc list-inside">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -155,12 +221,13 @@
                 <!-- Shift Type -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Shift Type</label>
-                    <select name="shift_type" x-model="shiftType" class="w-full border-gray-300 rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+                    <select name="shift_type" x-model="shiftType" :class="shiftTypeMismatchMessage ? 'border-red-500 ring-2 ring-red-200' : 'border-gray-300 focus:ring-blue-500'" class="w-full rounded-xl text-sm p-2.5 bg-gray-50 focus:bg-white focus:ring-2">
                         <option value="Regular">Regular</option>
                         <option value="Mid Shift">Mid Shift</option>
                         <option value="Closing">Closing</option>
                         <option value="Opening">Opening</option>
                     </select>
+                    <p x-show="shiftTypeMismatchMessage" x-text="shiftTypeMismatchMessage" class="mt-1.5 text-xs font-medium text-red-600"></p>
                 </div>
 
                 <!-- Status -->
@@ -176,7 +243,11 @@
                 <!-- Modal Actions -->
                 <div class="flex justify-end gap-2 pt-3 border-t">
                     <button type="button" @click="openModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold" x-text="editMode ? 'Update Shift' : 'Save Shift'"></button>
+                    <button type="submit"
+                            :disabled="Boolean(shiftTypeMismatchMessage)"
+                            :class="shiftTypeMismatchMessage ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'"
+                            class="px-4 py-2 text-white rounded-xl text-sm font-semibold transition"
+                            x-text="editMode ? 'Update Shift' : 'Save Shift'"></button>
                 </div>
             </form>
         </div>

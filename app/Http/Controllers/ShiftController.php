@@ -39,68 +39,83 @@ class ShiftController extends Controller
             'status'     => 'required|string',
         ]);
 
+        $shiftType = $request->shift_type ?? 'Regular';
+
+        if ($errorMessage = $this->validateShiftTypeMatchesTime($shiftType, $request->start_time, $request->end_time)) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['shift_type' => $errorMessage]);
+        }
+
         Shift::create([
             'user_id'    => $request->user_id,
-            'station'    => $request->station,
-            'date'       => $request->date,
-            'start_time' => $request->start_time,
-            'end_time'   => $request->end_time,
-            'shift_type' => $request->shift_type ?? 'Regular',
+            'station'    => trim((string) $request->station),
+            'date'       => Carbon::parse($request->date)->toDateString(),
+            'start_time' => Carbon::parse($request->start_time)->format('H:i:s'),
+            'end_time'   => Carbon::parse($request->end_time)->format('H:i:s'),
+            'shift_type' => $shiftType,
             'status'     => $request->status,
         ]);
 
         return redirect()->back()->with('success', 'Shift successfully created!');
     }
 
-public function update(Request $request, Shift $shift)
-{
-    $request->validate([
-        'user_id'    => 'required|exists:users,id',
-        'station'    => 'required|string|max:255',
-        'date'       => 'required|date',
-        'start_time' => 'required',
-        'end_time'   => 'required',
-        'shift_type' => 'nullable|string',
-        'status'     => 'required|string',
-    ]);
+    public function update(Request $request, Shift $shift)
+    {
+        $request->validate([
+            'user_id'    => 'required|exists:users,id',
+            'station'    => 'required|string|max:255',
+            'date'       => 'required|date',
+            'start_time' => 'required',
+            'end_time'   => 'required',
+            'shift_type' => 'nullable|string',
+            'status'     => 'required|string',
+        ]);
 
-    $newUserId = (int) $request->user_id;
-    $newStation = trim((string) $request->station);
-    $newDate = Carbon::parse($request->date)->toDateString();
-    $newStartTime = Carbon::parse($request->start_time)->format('H:i:s');
-    $newEndTime = Carbon::parse($request->end_time)->format('H:i:s');
-    $newShiftType = $request->shift_type ?? 'Regular';
-    $newStatus = $request->status;
+        $newShiftType = $request->shift_type ?? 'Regular';
 
-    $oldDate = $shift->date ? Carbon::parse($shift->date)->toDateString() : null;
-    $oldStartTime = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
-    $oldEndTime = $shift->end_time ? Carbon::parse($shift->end_time)->format('H:i:s') : null;
+        if ($errorMessage = $this->validateShiftTypeMatchesTime($newShiftType, $request->start_time, $request->end_time)) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['shift_type' => $errorMessage]);
+        }
 
-    $scheduleChanged =
-        (int) $shift->user_id !== $newUserId ||
-        trim((string) $shift->station) !== $newStation ||
-        $oldDate !== $newDate ||
-        $oldStartTime !== $newStartTime ||
-        $oldEndTime !== $newEndTime;
+        $newUserId = (int) $request->user_id;
+        $newStation = trim((string) $request->station);
+        $newDate = Carbon::parse($request->date)->toDateString();
+        $newStartTime = Carbon::parse($request->start_time)->format('H:i:s');
+        $newEndTime = Carbon::parse($request->end_time)->format('H:i:s');
+        $newStatus = $request->status;
 
-    $updateData = [
-        'user_id'    => $newUserId,
-        'station'    => $newStation,
-        'date'       => $newDate,
-        'start_time' => $newStartTime,
-        'end_time'   => $newEndTime,
-        'shift_type' => $newShiftType,
-        'status'     => $newStatus,
-    ];
+        $oldDate = $shift->date ? Carbon::parse($shift->date)->toDateString() : null;
+        $oldStartTime = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
+        $oldEndTime = $shift->end_time ? Carbon::parse($shift->end_time)->format('H:i:s') : null;
 
-    if ($scheduleChanged) {
-        $updateData['schedule_revised_at'] = Carbon::now();
+        $scheduleChanged =
+            (int) $shift->user_id !== $newUserId ||
+            trim((string) $shift->station) !== $newStation ||
+            $oldDate !== $newDate ||
+            $oldStartTime !== $newStartTime ||
+            $oldEndTime !== $newEndTime;
+
+        $updateData = [
+            'user_id'    => $newUserId,
+            'station'    => $newStation,
+            'date'       => $newDate,
+            'start_time' => $newStartTime,
+            'end_time'   => $newEndTime,
+            'shift_type' => $newShiftType,
+            'status'     => $newStatus,
+        ];
+
+        if ($scheduleChanged) {
+            $updateData['schedule_revised_at'] = Carbon::now();
+        }
+
+        $shift->update($updateData);
+
+        return redirect()->route('manager.schedules')->with('success', 'Shift successfully updated!');
     }
-
-    $shift->update($updateData);
-
-    return redirect()->route('manager.schedules')->with('success', 'Shift successfully updated!');
-}
 
     public function destroy(Shift $shift)
     {
@@ -113,26 +128,84 @@ public function update(Request $request, Shift $shift)
     {
         $activeBranch = BranchContext::activeBranch();
 
-        // Kuhaon ang start date sa semana (default karong semanaha)
+        // Get the start date of the week (defaults to current week)
         $startDate = $request->input('date')
             ? Carbon::parse($request->input('date'))->startOfWeek()
             : Carbon::now()->startOfWeek();
 
         $endDate = (clone $startDate)->endOfWeek();
 
-        // Kuhaon ang shifts sulod sa semana sa active branch kauban ang user details
+        // Get shifts within the week for the active branch along with user details
         $shifts = BranchContext::scopeShifts(
             Shift::with('user')
                 ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()]),
             $activeBranch
         )->get();
 
-        // Kuhaon ang mga empleyado sa active branch
+        // Get employees under the active branch
         $employees = BranchContext::scopeUsers(
             User::where('role', 'employee'),
             $activeBranch
         )->get();
 
         return view('manager.master-schedule', compact('employees', 'startDate', 'endDate', 'shifts', 'activeBranch'));
+    }
+
+    private function timeToMinutes(string $time): int
+    {
+        $parsed = Carbon::parse($time);
+        $minutes = ((int) $parsed->format('H')) * 60 + (int) $parsed->format('i');
+
+        // Treat 00:00 (midnight) end time as 24:00 (1440 minutes)
+        return $minutes === 0 ? 1440 : $minutes;
+    }
+
+    private function validateShiftTypeMatchesTime(string $shiftType, string $startTime, string $endTime): ?string
+    {
+        $type = strtolower(trim($shiftType));
+
+        if ($type === 'regular' || $type === '') {
+            return null;
+        }
+
+        $startMin = $this->timeToMinutes($startTime);
+        $endMin = $this->timeToMinutes($endTime);
+
+        // Normalize overnight shifts (e.g., 3:00 PM [900] -> 12:00 AM [1440] or 10:00 PM [1320] -> 6:00 AM [360 + 1440])
+        if ($endMin <= $startMin) {
+            $endMin += 1440;
+        }
+
+        $formattedRange = Carbon::parse($startTime)->format('g:i A') . ' – ' . Carbon::parse($endTime)->format('g:i A');
+
+        if ($type === 'opening') {
+            // Opening starts early morning (04:00 [240] - 07:30 [450]), allowing up to 12-hour shifts ending by 19:30 (7:30 PM)
+            if ($startMin < 240 || $startMin > 450 || $endMin > 1170) {
+                return "The selected Opening shift does not match the schedule time ({$formattedRange}).";
+            }
+        }
+
+        if ($type === 'mid') {
+            // Mid typically starts between 07:30 (450) and 14:30 (870), ending by 22:30 (1350)
+            if ($startMin < 450 || $startMin > 870 || $endMin > 1350) {
+                return "The selected Mid shift does not match the schedule time ({$formattedRange}).";
+            }
+        }
+
+        if ($type === 'closing') {
+            // Closing typically starts at or after 14:00 (840) or ends late/midnight/early-next-day (22:00 [1320]+)
+            if ($startMin < 840 && $endMin < 1320) {
+                return "The selected Closing shift does not match the schedule time ({$formattedRange}).";
+            }
+        }
+
+        if ($type === 'graveyard') {
+            // Graveyard typically starts late evening (21:00 [1260] - 23:59 [1439]) and runs overnight
+            if ($startMin < 1260 || $endMin <= 1440) {
+                return "The selected Graveyard shift does not match the schedule time ({$formattedRange}).";
+            }
+        }
+
+        return null;
     }
 }
