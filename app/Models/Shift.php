@@ -15,12 +15,14 @@ class Shift extends Model
         'shift_type',
         'status',
         'schedule_revised_at',
+        'allow_early_clock_in',
     ];
 
     protected function casts(): array
     {
         return [
             'schedule_revised_at' => 'datetime',
+            'allow_early_clock_in' => 'boolean',
         ];
     }
 

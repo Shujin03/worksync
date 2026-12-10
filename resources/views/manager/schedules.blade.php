@@ -12,6 +12,7 @@
         endTime: '',
         shiftType: 'Regular',
         status: 'Upcoming',
+        allowEarlyClockIn: false,
         parseMinutes(timeStr) {
             if (!timeStr) return null;
             const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
@@ -28,32 +29,38 @@
             return total === 0 ? 1440 : total;
         },
         get shiftTypeMismatchMessage() {
-    const type = (this.shiftType || 'Regular').trim().toLowerCase();
-    if (type === 'regular' || type === '') return '';
+            const type = (this.shiftType || 'Regular').trim().toLowerCase();
+            if (type === 'regular' || type === '') return '';
 
-    const startMin = this.parseMinutes(this.startTime);
-    const endMinRaw = this.parseMinutes(this.endTime);
-    if (startMin === null || endMinRaw === null) return '';
+            const startMin = this.parseMinutes(this.startTime);
+            const endMinRaw = this.parseMinutes(this.endTime);
+            if (startMin === null || endMinRaw === null) return '';
 
-    let endMin = endMinRaw;
-    if (endMin <= startMin) {
-        endMin += 1440;
-    }
+            let endMin = endMinRaw;
+            if (endMin <= startMin) {
+                endMin += 1440;
+            }
 
-    if (type === 'opening' && (startMin < 240 || startMin > 450 || endMin > 1170)) {
-        return 'Opening shift does not match the assigned schedule hours.';
-    }
+            if (type === 'opening') {
+                if (startMin < 240 || startMin > 450 || endMin > 1170) {
+                    return 'Opening shift is not allowed for this time range. Opening typically starts between 4:00 AM and 7:30 AM and ends by 7:30 PM.';
+                }
+            }
 
-    if ((type === 'mid shift' || type === 'mid') && (startMin < 450 || startMin > 870 || endMin > 1350)) {
-        return 'Mid Shift does not match the assigned schedule hours.';
-    }
+            if (type === 'mid shift' || type === 'mid') {
+                if (startMin < 450 || startMin > 870 || endMin > 1350) {
+                    return 'Mid Shift is not allowed for this time range. Mid Shift typically starts between 7:30 AM and 2:30 PM and ends by 10:30 PM.';
+                }
+            }
 
-    if (type === 'closing' && (startMin < 840 && endMin < 1320)) {
-        return 'Closing shift does not match the assigned schedule hours.';
-    }
+            if (type === 'closing') {
+                if (startMin < 840 && endMin < 1320) {
+                    return 'Closing shift is not allowed for this time range. Closing typically starts at or after 2:00 PM or ends late/overnight.';
+                }
+            }
 
-    return '';
-}
+            return '';
+        }
      }"
      class="max-w-6xl mx-auto space-y-6">
 
@@ -64,7 +71,7 @@
             <p class="text-sm text-gray-500">Review, assign, and manage employee weekly shifts.</p>
         </div>
         
-        <button @click="editMode = false; shiftId = ''; userId = ''; station = ''; date = ''; startTime = ''; endTime = ''; shiftType = 'Regular'; status = 'Upcoming'; openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+        <button @click="editMode = false; shiftId = ''; userId = ''; station = ''; date = ''; startTime = ''; endTime = ''; shiftType = 'Regular'; status = 'Upcoming'; allowEarlyClockIn = false; openModal = true" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Create New Shift
         </button>
@@ -121,7 +128,7 @@
                     </span>
                     
                     <!-- Edit Button -->
-                    <button @click="editMode = true; shiftId = '{{ $shift->id }}'; userId = '{{ $shift->user_id }}'; station = '{{ $shift->station }}'; date = '{{ $shift->date }}'; startTime = '{{ $shift->start_time }}'; endTime = '{{ $shift->end_time }}'; shiftType = '{{ $shift->shift_type }}'; status = '{{ $shift->status }}'; openModal = true" class="text-xs bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 px-3 py-1.5 rounded-lg transition">
+                    <button @click="editMode = true; shiftId = '{{ $shift->id }}'; userId = '{{ $shift->user_id }}'; station = '{{ $shift->station }}'; date = '{{ $shift->date }}'; startTime = '{{ $shift->start_time }}'; endTime = '{{ $shift->end_time }}'; shiftType = '{{ $shift->shift_type }}'; status = '{{ $shift->status }}'; allowEarlyClockIn = {{ $shift->allow_early_clock_in ? 'true' : 'false' }}; openModal = true" class="text-xs bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 px-3 py-1.5 rounded-lg transition">
                         Edit
                     </button>
 
@@ -239,6 +246,21 @@
                         <option value="Completed">Completed</option>
                     </select>
                 </div>
+
+<!-- Early Clock-In Override -->
+<div class="pt-1">
+    <label class="inline-flex items-start gap-2.5 cursor-pointer">
+        <input type="checkbox"
+               name="allow_early_clock_in"
+               value="1"
+               x-model="allowEarlyClockIn"
+               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+        <span class="text-xs text-gray-700">
+            <span class="font-semibold block">Allow Early Clock-In</span>
+            <span class="text-gray-500">Allows clocking in anytime before shift start; default is 5 minutes early.</span>
+        </span>
+    </label>
+</div>
 
                 <!-- Modal Actions -->
                 <div class="flex justify-end gap-2 pt-3 border-t">

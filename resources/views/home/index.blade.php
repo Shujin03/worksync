@@ -18,8 +18,23 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <div class="text-xs text-gray-500 font-medium">Scheduled Hours</div>
-            <div class="text-2xl font-bold text-gray-900 mt-1">38.5 hrs</div>
-            <div class="text-xs text-emerald-600 font-medium mt-1">↑ +2.5 hrs vs last week</div>
+            <div class="text-2xl font-bold text-gray-900 mt-1">
+                {{ number_format($scheduledHours ?? 0, 1) }} hrs
+            </div>
+            @php $hoursDiff = $scheduledHoursDiff ?? 0; @endphp
+            @if($hoursDiff > 0)
+                <div class="text-xs text-emerald-600 font-medium mt-1">
+                    &uarr; +{{ number_format($hoursDiff, 1) }} hrs vs last week
+                </div>
+            @elseif($hoursDiff < 0)
+                <div class="text-xs text-amber-600 font-medium mt-1">
+                    &darr; {{ number_format($hoursDiff, 1) }} hrs vs last week
+                </div>
+            @else
+                <div class="text-xs text-gray-400 font-medium mt-1">
+                    Based on assigned shifts
+                </div>
+            @endif
         </div>
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <span class="text-xs font-semibold text-gray-400 uppercase block">Pending Requests</span>
@@ -28,7 +43,7 @@
         </div>
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
             <div class="text-xs text-gray-500 font-medium">Attendance Rate</div>
-            <div class="text-2xl font-bold text-emerald-600 mt-1">98.4%</div>
+            <div class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($attendanceRate ?? 0, 1) }}%</div>
             <div class="text-xs text-gray-400 font-medium mt-1">Last 30 days</div>
         </div>
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-sm min-w-0">
@@ -44,6 +59,14 @@
             <h3 class="text-base font-bold text-gray-900 mb-4">Your Next Shift</h3>
 
             @if(isset($nextShift) && $nextShift)
+                @php
+                    $nextStart = \Carbon\Carbon::parse($nextShift->date . ' ' . $nextShift->start_time);
+                    $nextEnd = \Carbon\Carbon::parse($nextShift->date . ' ' . $nextShift->end_time);
+                    if ($nextEnd->lte($nextStart)) {
+                        $nextEnd->addDay();
+                    }
+                    $nextHours = round($nextStart->diffInMinutes($nextEnd) / 60, 1);
+                @endphp
                 <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                         <div class="bg-blue-600 text-white p-3 rounded-xl font-bold text-center min-w-[60px] shrink-0">
@@ -54,7 +77,7 @@
                             <div class="text-sm font-bold text-gray-900 truncate">{{ $nextShift->station }}</div>
                             <p class="text-xs text-gray-600 mt-0.5">
                                 {{ \Carbon\Carbon::parse($nextShift->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($nextShift->end_time)->format('g:i A') }}
-                                ({{ \Carbon\Carbon::parse($nextShift->start_time)->diffInHours(\Carbon\Carbon::parse($nextShift->end_time)) }} hrs)
+                                ({{ $nextHours }} hrs)
                             </p>
                         </div>
                     </div>

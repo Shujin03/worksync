@@ -30,13 +30,14 @@ class ShiftController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'user_id'    => 'required|exists:users,id',
-            'station'    => 'required|string|max:255',
-            'date'       => 'required|date',
-            'start_time' => 'required',
-            'end_time'   => 'required',
-            'shift_type' => 'nullable|string',
-            'status'     => 'required|string',
+            'user_id'              => 'required|exists:users,id',
+            'station'              => 'required|string|max:255',
+            'date'                 => 'required|date',
+            'start_time'           => 'required',
+            'end_time'             => 'required',
+            'shift_type'           => 'nullable|string',
+            'status'               => 'required|string',
+            'allow_early_clock_in' => 'nullable|boolean',
         ]);
 
         $shiftType = $request->shift_type ?? 'Regular';
@@ -48,13 +49,14 @@ class ShiftController extends Controller
         }
 
         Shift::create([
-            'user_id'    => $request->user_id,
-            'station'    => trim((string) $request->station),
-            'date'       => Carbon::parse($request->date)->toDateString(),
-            'start_time' => Carbon::parse($request->start_time)->format('H:i:s'),
-            'end_time'   => Carbon::parse($request->end_time)->format('H:i:s'),
-            'shift_type' => $shiftType,
-            'status'     => $request->status,
+            'user_id'              => $request->user_id,
+            'station'              => trim((string) $request->station),
+            'date'                 => Carbon::parse($request->date)->toDateString(),
+            'start_time'           => Carbon::parse($request->start_time)->format('H:i:s'),
+            'end_time'             => Carbon::parse($request->end_time)->format('H:i:s'),
+            'shift_type'           => $shiftType,
+            'status'               => $request->status,
+            'allow_early_clock_in' => $request->boolean('allow_early_clock_in'),
         ]);
 
         return redirect()->back()->with('success', 'Shift successfully created!');
@@ -63,13 +65,14 @@ class ShiftController extends Controller
     public function update(Request $request, Shift $shift)
     {
         $request->validate([
-            'user_id'    => 'required|exists:users,id',
-            'station'    => 'required|string|max:255',
-            'date'       => 'required|date',
-            'start_time' => 'required',
-            'end_time'   => 'required',
-            'shift_type' => 'nullable|string',
-            'status'     => 'required|string',
+            'user_id'              => 'required|exists:users,id',
+            'station'              => 'required|string|max:255',
+            'date'                 => 'required|date',
+            'start_time'           => 'required',
+            'end_time'             => 'required',
+            'shift_type'           => 'nullable|string',
+            'status'               => 'required|string',
+            'allow_early_clock_in' => 'nullable|boolean',
         ]);
 
         $newShiftType = $request->shift_type ?? 'Regular';
@@ -86,26 +89,30 @@ class ShiftController extends Controller
         $newStartTime = Carbon::parse($request->start_time)->format('H:i:s');
         $newEndTime = Carbon::parse($request->end_time)->format('H:i:s');
         $newStatus = $request->status;
+        $newAllowEarlyClockIn = $request->boolean('allow_early_clock_in');
 
         $oldDate = $shift->date ? Carbon::parse($shift->date)->toDateString() : null;
         $oldStartTime = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
         $oldEndTime = $shift->end_time ? Carbon::parse($shift->end_time)->format('H:i:s') : null;
+        $oldAllowEarlyClockIn = (bool) $shift->allow_early_clock_in;
 
         $scheduleChanged =
             (int) $shift->user_id !== $newUserId ||
             trim((string) $shift->station) !== $newStation ||
             $oldDate !== $newDate ||
             $oldStartTime !== $newStartTime ||
-            $oldEndTime !== $newEndTime;
+            $oldEndTime !== $newEndTime ||
+            $oldAllowEarlyClockIn !== $newAllowEarlyClockIn;
 
         $updateData = [
-            'user_id'    => $newUserId,
-            'station'    => $newStation,
-            'date'       => $newDate,
-            'start_time' => $newStartTime,
-            'end_time'   => $newEndTime,
-            'shift_type' => $newShiftType,
-            'status'     => $newStatus,
+            'user_id'              => $newUserId,
+            'station'              => $newStation,
+            'date'                 => $newDate,
+            'start_time'           => $newStartTime,
+            'end_time'             => $newEndTime,
+            'shift_type'           => $newShiftType,
+            'status'               => $newStatus,
+            'allow_early_clock_in' => $newAllowEarlyClockIn,
         ];
 
         if ($scheduleChanged) {

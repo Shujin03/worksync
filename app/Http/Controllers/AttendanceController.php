@@ -59,16 +59,31 @@ class AttendanceController extends Controller
                 ->where('date', $today)
                 ->first();
 
+            if (!$shift) {
+                return redirect()->back()->with('error', 'You do not have a scheduled shift assigned for today. Please contact your manager.');
+            }
+
+            $allowEarly = (bool) ($shift->allow_early_clock_in ?? false);
+
             $status = 'Present';
-            if ($shift && $shift->start_time) {
+            if ($shift->start_time) {
                 $shiftStart = Carbon::parse($today . ' ' . $shift->start_time);
+                $earliestClockIn = $shiftStart->copy()->subMinutes(5);
+
+                if (!$allowEarly && $now->lt($earliestClockIn)) {
+                    return redirect()->back()->with(
+                        'error',
+                        'Too early to clock in. You can clock in starting ' . $earliestClockIn->format('g:i A') . ' (5 mins before your ' . $shiftStart->format('g:i A') . ' shift).'
+                    );
+                }
+
                 if ($now->gt($shiftStart->copy()->addMinutes(5))) {
                     $status = 'Late';
                 }
             }
 
             $shiftTimeLabel = 'No Shift Assigned';
-            if ($shift && $shift->start_time && $shift->end_time) {
+            if ($shift->start_time && $shift->end_time) {
                 $shiftTimeLabel = Carbon::parse($shift->start_time)->format('g:i A') . ' – ' . Carbon::parse($shift->end_time)->format('g:i A');
             }
 

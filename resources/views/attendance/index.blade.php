@@ -31,6 +31,13 @@
                     Clock Out Now
                 </button>
             </form>
+        @elseif (! $todayShift)
+            <span
+                style="background-color: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;"
+                class="inline-flex items-center font-semibold px-5 py-2.5 rounded-xl text-sm cursor-not-allowed"
+            >
+                No Shift Assigned Today
+            </span>
         @else
             <form method="POST" action="{{ route('attendance.punch') }}">
                 @csrf
@@ -54,6 +61,12 @@
     @if (session('info'))
         <div class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-xl text-sm font-medium">
             {{ session('info') }}
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
+            {{ session('error') }}
         </div>
     @endif
 
