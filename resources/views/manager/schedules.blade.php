@@ -32,31 +32,42 @@
             const type = (this.shiftType || 'Regular').trim().toLowerCase();
             if (type === 'regular' || type === '') return '';
 
-            const startMin = this.parseMinutes(this.startTime);
+            const startMinRaw = this.parseMinutes(this.startTime);
             const endMinRaw = this.parseMinutes(this.endTime);
-            if (startMin === null || endMinRaw === null) return '';
+            if (startMinRaw === null || endMinRaw === null) return '';
+
+            const startTod = startMinRaw === 1440 ? 0 : startMinRaw;
+            const endTod = endMinRaw === 1440 ? 0 : endMinRaw;
+
+            // Evening start (6:00 PM [1080] - 11:59 PM [1439]) and morning out (12:00 AM [0] - 11:59 AM [719])
+            const isEveningToMorning = startTod >= 1080 && startTod < 1440 && endTod < 720;
+
+            if (type === 'graveyard' || type === 'gy') {
+                if (!isEveningToMorning) {
+                    return 'Graveyard (GY) shift applies to schedules that start in the evening and end in the morning.';
+                }
+                return '';
+            }
+
+            if (isEveningToMorning) {
+                return 'Evening-to-morning schedules should be set as Graveyard (GY).';
+            }
 
             let endMin = endMinRaw;
-            if (endMin <= startMin) {
+            if (endMin <= startMinRaw) {
                 endMin += 1440;
             }
 
-            if (type === 'opening') {
-                if (startMin < 240 || startMin > 450 || endMin > 1170) {
-                    return 'Opening shift is not allowed for this time range. Opening typically starts between 4:00 AM and 7:30 AM and ends by 7:30 PM.';
-                }
+            if (type === 'opening' && (startMinRaw < 240 || startMinRaw > 450 || endMin > 1170)) {
+                return 'Opening shift does not match the assigned schedule hours.';
             }
 
-            if (type === 'mid shift' || type === 'mid') {
-                if (startMin < 450 || startMin > 870 || endMin > 1350) {
-                    return 'Mid Shift is not allowed for this time range. Mid Shift typically starts between 7:30 AM and 2:30 PM and ends by 10:30 PM.';
-                }
+            if ((type === 'mid shift' || type === 'mid') && (startMinRaw < 450 || startMinRaw > 870 || endMin > 1350)) {
+                return 'Mid Shift does not match the assigned schedule hours.';
             }
 
-            if (type === 'closing') {
-                if (startMin < 840 && endMin < 1320) {
-                    return 'Closing shift is not allowed for this time range. Closing typically starts at or after 2:00 PM or ends late/overnight.';
-                }
+            if (type === 'closing' && (startMinRaw < 840 && endMin < 1320)) {
+                return 'Closing shift does not match the assigned schedule hours.';
             }
 
             return '';
@@ -233,6 +244,7 @@
                         <option value="Mid Shift">Mid Shift</option>
                         <option value="Closing">Closing</option>
                         <option value="Opening">Opening</option>
+                        <option value="Graveyard">Graveyard (GY)</option>
                     </select>
                     <p x-show="shiftTypeMismatchMessage" x-text="shiftTypeMismatchMessage" class="mt-1.5 text-xs font-medium text-red-600"></p>
                 </div>
@@ -247,20 +259,20 @@
                     </select>
                 </div>
 
-<!-- Early Clock-In Override -->
-<div class="pt-1">
-    <label class="inline-flex items-start gap-2.5 cursor-pointer">
-        <input type="checkbox"
-               name="allow_early_clock_in"
-               value="1"
-               x-model="allowEarlyClockIn"
-               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-        <span class="text-xs text-gray-700">
-            <span class="font-semibold block">Allow Early Clock-In</span>
-            <span class="text-gray-500">Allows clocking in anytime before shift start; default is 5 minutes early.</span>
-        </span>
-    </label>
-</div>
+                <!-- Early Clock-In Override -->
+                <div class="pt-1">
+                    <label class="inline-flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox"
+                               name="allow_early_clock_in"
+                               value="1"
+                               x-model="allowEarlyClockIn"
+                               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-xs text-gray-700">
+                            <span class="font-semibold block">Allow Early Clock-In</span>
+                            <span class="text-gray-500">Allows clocking in anytime before shift start; default is 5 minutes early.</span>
+                        </span>
+                    </label>
+                </div>
 
                 <!-- Modal Actions -->
                 <div class="flex justify-end gap-2 pt-3 border-t">

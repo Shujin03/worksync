@@ -156,10 +156,10 @@
                     $approvalStatus = $savedDay->approval_status ?? 'Approved';
                     $startFormatted = ($savedDay && $savedDay->start_time)
                         ? \Carbon\Carbon::parse($savedDay->start_time)->format('g:i A')
-                        : '8:00 AM';
+                        : '12:00 AM';
                     $endFormatted = ($savedDay && $savedDay->end_time)
                         ? \Carbon\Carbon::parse($savedDay->end_time)->format('g:i A')
-                        : '5:00 PM';
+                        : '11:59 PM';
                 @endphp
                 <div class="p-2.5 rounded-xl border text-xs flex flex-col justify-between min-w-0 {{ $isAvailable ? 'bg-emerald-50/50 border-emerald-200' : 'bg-gray-50 border-gray-200 text-gray-400' }}">
                     <div class="min-w-0">
@@ -201,8 +201,8 @@
                 @php
                     $savedDay = $availabilities[$day] ?? null;
                     $isAvailable = $savedDay ? (bool) $savedDay->is_available : true;
-                    $startTime = $savedDay && $savedDay->start_time ? \Carbon\Carbon::parse($savedDay->start_time)->format('H:i') : '08:00';
-                    $endTime = $savedDay && $savedDay->end_time ? \Carbon\Carbon::parse($savedDay->end_time)->format('H:i') : '17:00';
+                    $startTime = $savedDay && $savedDay->start_time ? \Carbon\Carbon::parse($savedDay->start_time)->format('H:i') : '00:00';
+                    $endTime = $savedDay && $savedDay->end_time ? \Carbon\Carbon::parse($savedDay->end_time)->format('H:i') : '23:59';
                     $slot = $suggestedSlots[$day] ?? null;
                 @endphp
                 <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/50 transition">

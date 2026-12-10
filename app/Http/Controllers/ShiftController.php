@@ -175,41 +175,51 @@ class ShiftController extends Controller
             return null;
         }
 
-        $startMin = $this->timeToMinutes($startTime);
-        $endMin = $this->timeToMinutes($endTime);
+        $startMinRaw = $this->timeToMinutes($startTime);
+        $endMinRaw = $this->timeToMinutes($endTime);
 
-        // Normalize overnight shifts (e.g., 3:00 PM [900] -> 12:00 AM [1440] or 10:00 PM [1320] -> 6:00 AM [360 + 1440])
-        if ($endMin <= $startMin) {
-            $endMin += 1440;
-        }
+        $startTod = $startMinRaw === 1440 ? 0 : $startMinRaw;
+        $endTod = $endMinRaw === 1440 ? 0 : $endMinRaw;
+
+        // Evening start (6:00 PM [1080] - 11:59 PM [1439]) and morning out (12:00 AM [0] - 11:59 AM [719])
+        $isEveningToMorning = $startTod >= 1080 && $startTod < 1440 && $endTod < 720;
 
         $formattedRange = Carbon::parse($startTime)->format('g:i A') . ' – ' . Carbon::parse($endTime)->format('g:i A');
 
+        if ($type === 'graveyard' || $type === 'gy') {
+            if (!$isEveningToMorning) {
+                return "Graveyard (GY) shift applies to schedules that start in the evening and end in the morning ({$formattedRange}).";
+            }
+            return null;
+        }
+
+        if ($isEveningToMorning) {
+            return "Evening-to-morning schedules ({$formattedRange}) should be set as Graveyard (GY).";
+        }
+
+        $endMin = $endMinRaw;
+        if ($endMin <= $startMinRaw) {
+            $endMin += 1440;
+        }
+
         if ($type === 'opening') {
             // Opening starts early morning (04:00 [240] - 07:30 [450]), allowing up to 12-hour shifts ending by 19:30 (7:30 PM)
-            if ($startMin < 240 || $startMin > 450 || $endMin > 1170) {
+            if ($startMinRaw < 240 || $startMinRaw > 450 || $endMin > 1170) {
                 return "The selected Opening shift does not match the schedule time ({$formattedRange}).";
             }
         }
 
-        if ($type === 'mid') {
+        if ($type === 'mid' || $type === 'mid shift') {
             // Mid typically starts between 07:30 (450) and 14:30 (870), ending by 22:30 (1350)
-            if ($startMin < 450 || $startMin > 870 || $endMin > 1350) {
+            if ($startMinRaw < 450 || $startMinRaw > 870 || $endMin > 1350) {
                 return "The selected Mid shift does not match the schedule time ({$formattedRange}).";
             }
         }
 
         if ($type === 'closing') {
             // Closing typically starts at or after 14:00 (840) or ends late/midnight/early-next-day (22:00 [1320]+)
-            if ($startMin < 840 && $endMin < 1320) {
+            if ($startMinRaw < 840 && $endMin < 1320) {
                 return "The selected Closing shift does not match the schedule time ({$formattedRange}).";
-            }
-        }
-
-        if ($type === 'graveyard') {
-            // Graveyard typically starts late evening (21:00 [1260] - 23:59 [1439]) and runs overnight
-            if ($startMin < 1260 || $endMin <= 1440) {
-                return "The selected Graveyard shift does not match the schedule time ({$formattedRange}).";
             }
         }
 

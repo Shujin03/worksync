@@ -52,7 +52,7 @@
                 <tbody class="divide-y divide-gray-100 text-gray-700">
                     @foreach ($users as $user)
                         @php
-                            $status = $user->status ?? 'approved';
+                            $status = $user->status ?? 'pending';
                             $assignedBranch = in_array($user->branch ?? '', $branches, true)
                                 ? $user->branch
                                 : 'JB Lapu Lapu';
@@ -89,7 +89,24 @@
                                 </span>
                             </td>
                             <td class="p-4 font-medium text-gray-600">{{ $user->position ?? 'Dining Staff' }}</td>
-                            <td class="p-4 text-gray-600 font-medium">{{ $assignedBranch }}</td>
+                            <td class="p-4">
+                                <form method="POST" action="{{ route('users.updateBranch', $user->id) }}" class="inline-flex items-center">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select
+                                        name="branch"
+                                        onchange="this.form.submit()"
+                                        aria-label="Assign Branch"
+                                        class="bg-gray-50 border border-gray-300 rounded-lg text-xs py-1.5 px-2.5 text-gray-700 focus:outline-none focus:border-blue-500 cursor-pointer"
+                                    >
+                                        @foreach ($branches as $branchOption)
+                                            <option value="{{ $branchOption }}" {{ $assignedBranch === $branchOption ? 'selected' : '' }}>
+                                                {{ $branchOption }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            </td>
                             <td class="p-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-2">
                                     @if ($status !== 'approved')
@@ -121,18 +138,6 @@
                                             </button>
                                         </form>
                                     @endif
-
-                                    <form method="POST" action="{{ route('users.updateBranch', $user->id) }}" class="inline-flex items-center">
-                                        @csrf
-                                        @method('PATCH')
-                                        <select name="branch" onchange="this.form.submit()" aria-label="Assign Branch" class="bg-gray-50 border border-gray-300 rounded-lg text-xs py-1.5 px-2.5 text-gray-700 focus:outline-none focus:border-blue-500 cursor-pointer">
-                                            @foreach ($branches as $branchOption)
-                                                <option value="{{ $branchOption }}" {{ $assignedBranch === $branchOption ? 'selected' : '' }}>
-                                                    {{ $branchOption }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </form>
 
                                     <form method="POST" action="{{ route('users.updateRole', $user->id) }}" class="inline-flex items-center gap-2">
                                         @csrf

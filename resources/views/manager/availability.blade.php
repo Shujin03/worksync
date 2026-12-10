@@ -65,6 +65,12 @@
                             $avail = $availByDay->get($day);
                             $isAvail = $avail ? (bool) $avail->is_available : true;
                             $approval = $avail->approval_status ?? 'Approved';
+                            $startFormatted = ($avail && $avail->start_time)
+                                ? \Carbon\Carbon::parse($avail->start_time)->format('g:i A')
+                                : '12:00 AM';
+                            $endFormatted = ($avail && $avail->end_time)
+                                ? \Carbon\Carbon::parse($avail->end_time)->format('g:i A')
+                                : '11:59 PM';
                         @endphp
                         <div class="p-3 rounded-xl border text-xs flex flex-col justify-between gap-2 {{ $isAvail ? 'bg-emerald-50/40 border-emerald-200' : 'bg-gray-50 border-gray-200 text-gray-500' }}">
                             <div>
@@ -76,13 +82,9 @@
                                 </div>
 
                                 @if ($isAvail)
-                                    @if ($avail && $avail->start_time && $avail->end_time)
-                                        <div class="text-emerald-700 font-medium">
-                                            {{ \Carbon\Carbon::parse($avail->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($avail->end_time)->format('g:i A') }}
-                                        </div>
-                                    @else
-                                        <div class="text-emerald-700 font-medium">8:00 AM – 5:00 PM</div>
-                                    @endif
+                                    <div class="text-emerald-700 font-medium">
+                                        {{ $startFormatted }} – {{ $endFormatted }}
+                                    </div>
                                 @else
                                     <div class="italic text-gray-400">Unavailable</div>
                                 @endif

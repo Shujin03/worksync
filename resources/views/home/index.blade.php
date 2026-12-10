@@ -20,12 +20,20 @@
                             : 'Active & On Time';
                     } elseif (isset($todayShift) && $todayShift) {
                         $statusLabel = 'Scheduled Today';
+                    } elseif (isset($nextShift) && $nextShift) {
+                        $statusLabel = 'Upcoming Shift';
                     } else {
                         $statusLabel = 'No Shift Assigned';
                     }
                 }
 
-                $isActiveGood = in_array($statusLabel, ['Active & On Time', 'Scheduled Today', 'Confirmed']);
+                $isActiveGood = in_array($statusLabel, [
+                    'Active & On Time',
+                    'Scheduled Today',
+                    'Scheduled Today (Upcoming)',
+                    'Upcoming Shift',
+                    'Confirmed',
+                ]);
                 $isLate = str_contains($statusLabel, 'Late');
             @endphp
 

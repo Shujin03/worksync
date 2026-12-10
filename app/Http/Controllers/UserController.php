@@ -3,11 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\UserAvailability;
 use App\Support\BranchContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class UserController extends Controller
 {
+    private const DAYS_OF_WEEK = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+    ];
+
     /**
      * Display a listing of all registered staff for the active branch.
      */
@@ -46,7 +58,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update the specified user's approval status.
+     * Update the specified user's approval status and seed default 24-hour availability upon approval.
      */
     public function updateStatus(Request $request, User $user)
     {
@@ -57,6 +69,28 @@ class UserController extends Controller
         $user->update([
             'status' => $request->status,
         ]);
+
+        if ($request->status === 'approved' && class_exists(UserAvailability::class) && Schema::hasTable('user_availabilities')) {
+            foreach (self::DAYS_OF_WEEK as $day) {
+                $defaults = [
+                    'is_available' => true,
+                    'start_time'   => '00:00:00',
+                    'end_time'     => '23:59:59',
+                ];
+
+                if (Schema::hasColumn('user_availabilities', 'approval_status')) {
+                    $defaults['approval_status'] = 'Approved';
+                }
+
+                UserAvailability::firstOrCreate(
+                    [
+                        'user_id'     => $user->id,
+                        'day_of_week' => $day,
+                    ],
+                    $defaults
+                );
+            }
+        }
 
         return redirect()->back()->with('success', "Account status for {$user->name} set to " . ucfirst($request->status) . ".");
     }

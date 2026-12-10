@@ -119,13 +119,72 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
 
         // Default: Render Employee Dashboard
+        $now = Carbon::now('Asia/Manila');
+        $todayStr = $now->toDateString();
+        $yesterdayStr = $now->copy()->subDay()->toDateString();
+
         $upcomingShifts = Shift::where('user_id', $user->id)
-            ->where('date', '>=', now()->toDateString())
+            ->where('date', '>=', $todayStr)
             ->orderBy('date', 'asc')
+            ->orderBy('start_time', 'asc')
             ->get();
 
-        $nextShift = $upcomingShifts->first();
         $shiftCount = $upcomingShifts->count();
+
+        // Find current/today shift and next upcoming shift, including overnight/GY shifts
+        $candidateShifts = Shift::where('user_id', $user->id)
+            ->whereBetween('date', [$yesterdayStr, $now->copy()->addDays(14)->toDateString()])
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get();
+
+        $todayShift = null;
+        $nextShift = null;
+
+        foreach ($candidateShifts as $shift) {
+            $shiftDate = Carbon::parse($shift->date)->toDateString();
+            $start = Carbon::parse($shiftDate . ' ' . $shift->start_time, 'Asia/Manila');
+            $end = Carbon::parse($shiftDate . ' ' . $shift->end_time, 'Asia/Manila');
+
+            if ($end->lte($start)) {
+                $end->addDay();
+            }
+
+            if (!$todayShift && $now->betweenIncluded($start->copy()->subHours(2), $end)) {
+                $todayShift = $shift;
+            }
+
+            if (!$nextShift && $end->gte($now)) {
+                $nextShift = $shift;
+            }
+        }
+
+        if (!$nextShift) {
+            $nextShift = $upcomingShifts->first();
+        }
+
+        // Check if the employee has an active (open) clock-in without a time_out yet
+        $activeAttendance = AttendanceRecord::where('user_id', $user->id)
+            ->whereNull('time_out')
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($activeAttendance) {
+            $currentShiftStatus = ($activeAttendance->status === 'Late')
+                ? 'Active (Late)'
+                : 'Active & On Time';
+        } elseif ($todayShift) {
+            $shiftStart = Carbon::parse(Carbon::parse($todayShift->date)->toDateString() . ' ' . $todayShift->start_time, 'Asia/Manila');
+            $currentShiftStatus = $now->lt($shiftStart)
+                ? 'Scheduled Today (Upcoming)'
+                : 'Scheduled Today';
+        } elseif ($nextShift) {
+            $currentShiftStatus = 'Upcoming Shift';
+        } else {
+            $currentShiftStatus = 'No Shift Assigned';
+        }
 
         // Filter pending requests for the logged-in employee
         $pendingRequestsCount = ShiftRequest::where('user_id', $user->id)
@@ -133,10 +192,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->count();
 
         // Calculate Scheduled Hours strictly from assigned Shift records
-        $weekStart = Carbon::now()->startOfWeek()->toDateString();
-        $weekEnd   = Carbon::now()->endOfWeek()->toDateString();
-        $prevWeekStart = Carbon::now()->subWeek()->startOfWeek()->toDateString();
-        $prevWeekEnd   = Carbon::now()->subWeek()->endOfWeek()->toDateString();
+        $weekStart = $now->copy()->startOfWeek()->toDateString();
+        $weekEnd   = $now->copy()->endOfWeek()->toDateString();
+        $prevWeekStart = $now->copy()->subWeek()->startOfWeek()->toDateString();
+        $prevWeekEnd   = $now->copy()->subWeek()->endOfWeek()->toDateString();
 
         $calcShiftHours = function ($shifts): float {
             $minutes = 0;
@@ -145,8 +204,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     continue;
                 }
                 $d = Carbon::parse($s->date)->toDateString();
-                $start = Carbon::parse($d . ' ' . $s->start_time);
-                $end = Carbon::parse($d . ' ' . $s->end_time);
+                $start = Carbon::parse($d . ' ' . $s->start_time, 'Asia/Manila');
+                $end = Carbon::parse($d . ' ' . $s->end_time, 'Asia/Manila');
                 if ($end->lte($start)) {
                     $end->addDay();
                 }
@@ -164,7 +223,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $scheduledHoursDiff = round($scheduledHours - $lastWeekScheduledHours, 1);
 
         // Dynamic Attendance Rate (Last 30 days) for logged-in employee
-        $thirtyDaysAgo = now()->subDays(30)->toDateString();
+        $thirtyDaysAgo = $now->copy()->subDays(30)->toDateString();
         $empRecords = AttendanceRecord::where('user_id', $user->id)
             ->where('date', '>=', $thirtyDaysAgo)
             ->get();
@@ -175,6 +234,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return view('home.index', compact(
             'nextShift',
+            'todayShift',
+            'activeAttendance',
+            'currentShiftStatus',
             'shiftCount',
             'upcomingShifts',
             'pendingRequestsCount',
@@ -278,11 +340,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ----------------------------------------------------
     // ADMIN PORTAL (Admin Only)
     // ----------------------------------------------------
-    Route::middleware(['role:admin'])->group(function () {
-        Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.updateStatus');
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
-    });
+Route::middleware(['role:admin'])->group(function () {
+    Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.updateStatus');
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
+    Route::patch('/users/{user}/branch', [UserController::class, 'updateBranch'])->name('users.updateBranch');
+});
 
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
