@@ -228,6 +228,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // CONTROLLER-DRIVEN AVAILABILITY ROUTES
         Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability');
         Route::post('/availability', [AvailabilityController::class, 'store'])->name('availability.store');
+        Route::post('/availability/study-load', [AvailabilityController::class, 'storeStudyLoad'])->name('availability.study-load.store');
+        Route::delete('/availability/study-load/{studyLoad}', [AvailabilityController::class, 'destroyStudyLoad'])->name('availability.study-load.destroy');
 
         // CONTROLLER-DRIVEN REQUESTS ROUTES
         Route::get('/requests', [ShiftRequestController::class, 'index'])->name('requests');
@@ -259,6 +261,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Manager Availability View
         Route::get('/manager/availability', [AvailabilityController::class, 'managerIndex'])->name('manager.availability');
+        Route::patch('/manager/availability/{availability}/approval', [AvailabilityController::class, 'approveAvailability'])->name('manager.availability.approve');
 
         // Shift Requests Management
         Route::get('/manager/requests', [ShiftRequestController::class, 'managerIndex'])->name('manager.requests');
