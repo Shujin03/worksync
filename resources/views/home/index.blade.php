@@ -10,7 +10,38 @@
         </div>
         <div class="sm:text-right shrink-0">
             <div class="text-xs text-blue-300">Current Shift Status</div>
-            <span class="inline-block text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full mt-1 border border-emerald-500/30">Active & On Time</span>
+            @php
+                $statusLabel = $currentShiftStatus ?? null;
+
+                if (! $statusLabel) {
+                    if (isset($activeAttendance) && $activeAttendance) {
+                        $statusLabel = ($activeAttendance->status === 'Late')
+                            ? 'Active (Late)'
+                            : 'Active & On Time';
+                    } elseif (isset($todayShift) && $todayShift) {
+                        $statusLabel = 'Scheduled Today';
+                    } else {
+                        $statusLabel = 'No Shift Assigned';
+                    }
+                }
+
+                $isActiveGood = in_array($statusLabel, ['Active & On Time', 'Scheduled Today', 'Confirmed']);
+                $isLate = str_contains($statusLabel, 'Late');
+            @endphp
+
+            @if ($isActiveGood)
+                <span class="inline-block text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full mt-1 border border-emerald-500/30">
+                    {{ $statusLabel }}
+                </span>
+            @elseif ($isLate)
+                <span class="inline-block text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full mt-1 border border-amber-500/30">
+                    {{ $statusLabel }}
+                </span>
+            @else
+                <span class="inline-block text-xs sm:text-sm font-semibold bg-slate-500/30 text-slate-200 px-3 py-1 rounded-full mt-1 border border-slate-400/30">
+                    {{ $statusLabel }}
+                </span>
+            @endif
         </div>
     </div>
 
