@@ -15,6 +15,60 @@
         status: 'Scheduled',
         updateUrl: ''
     },
+    parseMinutes(timeStr) {
+        if (!timeStr) return null;
+        const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+        if (!match) return null;
+
+        let hours = parseInt(match[1], 10);
+        const minutes = parseInt(match[2], 10);
+        const meridiem = match[4] ? match[4].toUpperCase() : null;
+
+        if (meridiem === 'PM' && hours < 12) hours += 12;
+        if (meridiem === 'AM' && hours === 12) hours = 0;
+
+        const total = hours * 60 + minutes;
+        return total === 0 ? 1440 : total;
+    },
+    get shiftTypeMismatchMessage() {
+        const type = (this.editingShift.shiftType || 'Regular').trim().toLowerCase();
+        if (type === 'regular' || type === '') return '';
+
+        const startMin = this.parseMinutes(this.editingShift.startTime);
+        const endMinRaw = this.parseMinutes(this.editingShift.endTime);
+        if (startMin === null || endMinRaw === null) return '';
+
+        let endMin = endMinRaw;
+        if (endMin <= startMin) {
+            endMin += 1440;
+        }
+
+        if (type === 'opening') {
+            if (startMin < 240 || startMin > 450 || endMin > 1170) {
+                return 'The selected Opening shift does not match this schedule time range.';
+            }
+        }
+
+        if (type === 'mid' || type === 'mid shift') {
+            if (startMin < 450 || startMin > 870 || endMin > 1350) {
+                return 'The selected Mid shift does not match this schedule time range.';
+            }
+        }
+
+        if (type === 'closing') {
+            if (startMin < 840 && endMin < 1320) {
+                return 'The selected Closing shift does not match this schedule time range.';
+            }
+        }
+
+        if (type === 'graveyard' || type === 'gy') {
+            if (startMin < 1260 || endMin <= 1440) {
+                return 'The selected Graveyard shift does not match this schedule time range.';
+            }
+        }
+
+        return '';
+    },
     openFixModal(conflict) {
         const s = conflict.shift || {};
         this.editingShift = {
@@ -87,6 +141,9 @@
                                 <div class="font-medium text-gray-800">{{ \Carbon\Carbon::parse($conflict['shift']->date)->format('M d, Y') }}</div>
                                 <div class="text-xs text-gray-500">
                                     {{ \Carbon\Carbon::parse($conflict['shift']->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($conflict['shift']->end_time)->format('g:i A') }}
+                                    @if(!empty($conflict['shift']->shift_type))
+                                        • <span class="font-medium text-gray-700">{{ $conflict['shift']->shift_type }}</span>
+                                    @endif
                                 </div>
                                 @if(!empty($conflict['shift']->station))
                                     <div class="text-[11px] text-blue-600 font-medium mt-0.5">Station: {{ $conflict['shift']->station }}</div>
@@ -150,7 +207,6 @@
                 @method('PUT')
 
                 <input type="hidden" name="user_id" :value="editingShift.userId">
-                <input type="hidden" name="shift_type" :value="editingShift.shiftType">
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Station</label>
@@ -174,6 +230,23 @@
                 </div>
 
                 <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Shift Type</label>
+                    <select
+                        name="shift_type"
+                        x-model="editingShift.shiftType"
+                        :class="shiftTypeMismatchMessage ? 'border-red-500 ring-2 ring-red-200' : 'border-gray-300 focus:border-blue-500'"
+                        class="w-full border rounded-xl px-3 py-2 text-sm focus:outline-none bg-white"
+                    >
+                        <option value="Regular">Regular</option>
+                        <option value="Opening">Opening</option>
+                        <option value="Mid">Mid</option>
+                        <option value="Closing">Closing</option>
+                        <option value="Graveyard">Graveyard</option>
+                    </select>
+                    <p x-show="shiftTypeMismatchMessage" x-text="shiftTypeMismatchMessage" class="mt-1.5 text-xs font-medium text-red-600"></p>
+                </div>
+
+                <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Status</label>
                     <select name="status" x-model="editingShift.status" required class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500 bg-white">
                         <option value="Scheduled">Scheduled</option>
@@ -186,7 +259,12 @@
                     <button type="button" @click="fixModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition">
                         Cancel
                     </button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow transition cursor-pointer">
+                    <button
+                        type="submit"
+                        :disabled="Boolean(shiftTypeMismatchMessage)"
+                        :class="shiftTypeMismatchMessage ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold text-white shadow transition cursor-pointer"
+                    >
                         Save & Re-check Conflict
                     </button>
                 </div>

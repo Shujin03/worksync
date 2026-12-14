@@ -65,7 +65,7 @@ class ShiftController extends Controller
     public function update(Request $request, Shift $shift)
     {
         $request->validate([
-            'user_id'              => 'required|exists:users,id',
+            'user_id'              => 'nullable|exists:users,id',
             'station'              => 'required|string|max:255',
             'date'                 => 'required|date',
             'start_time'           => 'required',
@@ -75,7 +75,7 @@ class ShiftController extends Controller
             'allow_early_clock_in' => 'nullable|boolean',
         ]);
 
-        $newShiftType = $request->shift_type ?? 'Regular';
+        $newShiftType = trim((string) ($request->shift_type ?: ($shift->shift_type ?? 'Regular')));
 
         if ($errorMessage = $this->validateShiftTypeMatchesTime($newShiftType, $request->start_time, $request->end_time)) {
             return redirect()->back()
@@ -83,13 +83,15 @@ class ShiftController extends Controller
                 ->withErrors(['shift_type' => $errorMessage]);
         }
 
-        $newUserId = (int) $request->user_id;
+        $newUserId = (int) ($request->user_id ?: $shift->user_id);
         $newStation = trim((string) $request->station);
         $newDate = Carbon::parse($request->date)->toDateString();
         $newStartTime = Carbon::parse($request->start_time)->format('H:i:s');
         $newEndTime = Carbon::parse($request->end_time)->format('H:i:s');
         $newStatus = $request->status;
-        $newAllowEarlyClockIn = $request->boolean('allow_early_clock_in');
+        $newAllowEarlyClockIn = $request->has('allow_early_clock_in')
+            ? $request->boolean('allow_early_clock_in')
+            : (bool) $shift->allow_early_clock_in;
 
         $oldDate = $shift->date ? Carbon::parse($shift->date)->toDateString() : null;
         $oldStartTime = $shift->start_time ? Carbon::parse($shift->start_time)->format('H:i:s') : null;
@@ -120,6 +122,10 @@ class ShiftController extends Controller
         }
 
         $shift->update($updateData);
+
+        if ($request->filled('redirect_to') && $request->input('redirect_to') === 'conflicts') {
+            return redirect()->route('manager.conflicts')->with('success', 'Shift updated and conflict re-checked!');
+        }
 
         return redirect()->route('manager.schedules')->with('success', 'Shift successfully updated!');
     }
