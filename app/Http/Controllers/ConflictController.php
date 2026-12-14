@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Shift;
 use App\Models\SchoolSchedule;
+use App\Models\Shift;
 use App\Models\UserAvailability;
+use App\Support\BranchContext;
 use Carbon\Carbon;
 
 class ConflictController extends Controller
 {
-    public static function detectConflicts(): array
+    public static function detectConflicts(?string $branch = null): array
     {
-        $shifts = Shift::with('user')->get();
+        $activeBranch = $branch ?? BranchContext::activeBranch();
+
+        $shifts = BranchContext::scopeShifts(
+            Shift::with('user'),
+            $activeBranch
+        )->get();
+
         $conflicts = [];
 
         foreach ($shifts as $shift) {
             $user = $shift->user;
-            if (!$user) continue;
+            if (!$user) {
+                continue;
+            }
 
             $shiftDate = Carbon::parse($shift->date);
             $dayName = $shiftDate->format('l'); // Monday, Tuesday, etc.
@@ -84,7 +93,9 @@ class ConflictController extends Controller
 
     public function index()
     {
-        $conflicts = self::detectConflicts();
-        return view('manager.conflicts', compact('conflicts'));
+        $activeBranch = BranchContext::activeBranch();
+        $conflicts = self::detectConflicts($activeBranch);
+
+        return view('manager.conflicts', compact('conflicts', 'activeBranch'));
     }
 }
