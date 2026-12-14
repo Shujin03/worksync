@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Shift;
+use App\Models\ShiftRequest;
+use App\Support\BranchContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use App\Models\ShiftRequest;
-use App\Models\Shift;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ShiftRequestController extends Controller
 {
@@ -27,32 +28,50 @@ class ShiftRequestController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
-        ShiftRequest::create([
+        $user = Auth::user();
+        $data = [
             'user_id' => Auth::id(),
             'request_type' => $request->request_type,
             'target_date' => $request->target_date,
             'reason' => $request->reason,
             'status' => 'Pending Review',
-        ]);
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('shift_requests', 'branch')) {
+            $data['branch'] = $user?->branch ?: BranchContext::activeBranch($user);
+        }
+
+        ShiftRequest::create($data);
 
         return redirect()->back()->with('success', 'Request submitted successfully!');
     }
 
-    // (Para sa Manager POV) Ipakita tanang requests sa mga empleyado
+    // (Para sa Manager/Admin POV) Ipakita requests nga sakop sa active branch
     public function managerIndex()
     {
-        $allRequests = ShiftRequest::with('user')->latest()->get();
-        return view('manager.requests.index', compact('allRequests'));
+        $activeBranch = BranchContext::activeBranch();
+
+        $allRequests = BranchContext::scopeShiftRequests(
+            ShiftRequest::with('user')->latest(),
+            $activeBranch
+        )->get();
+
+        return view('manager.requests.index', compact('allRequests', 'activeBranch'));
     }
 
-    // I-update sa manager ang status (Approved / Rejected) + apply schedule update
-public function updateStatus(Request $request, $id)
+    // I-update sa manager/admin ang status (Approved / Rejected) + apply schedule update
+    public function updateStatus(Request $request, $id)
     {
         $request->validate([
             'status' => 'required|in:Approved,Rejected',
         ]);
 
-        $shiftRequest = ShiftRequest::findOrFail($id);
+        $activeBranch = BranchContext::activeBranch();
+
+        $shiftRequest = BranchContext::scopeShiftRequests(
+            ShiftRequest::whereKey($id),
+            $activeBranch
+        )->firstOrFail();
 
         DB::transaction(function () use ($request, $shiftRequest) {
             $shiftRequest->status = $request->input('status');
