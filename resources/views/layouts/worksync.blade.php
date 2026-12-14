@@ -196,7 +196,7 @@
                     @php
                         $managerConflictCount = 0;
                         if (class_exists(\App\Http\Controllers\ConflictController::class)) {
-                            $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts());
+                            $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts($activeBranchName));
                         }
                     @endphp
 
@@ -213,7 +213,10 @@
                     @php
                         $managerPendingCount = 0;
                         if (class_exists(\App\Models\ShiftRequest::class)) {
-                            $managerPendingCount = \App\Models\ShiftRequest::where('status', 'Pending Review')->count();
+                            $pendingQuery = \App\Models\ShiftRequest::where('status', 'Pending Review');
+                            $managerPendingCount = class_exists(\App\Support\BranchContext::class)
+                                ? \App\Support\BranchContext::scopeShiftRequests($pendingQuery, $activeBranchName)->count()
+                                : $pendingQuery->count();
                         }
                     @endphp
 
@@ -415,11 +418,14 @@
 
                 if ($isManagerOrAdmin) {
                     if (class_exists(\App\Http\Controllers\ConflictController::class)) {
-                        $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts());
+                        $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts($activeBranchName));
                     }
 
                     if (class_exists(\App\Models\ShiftRequest::class)) {
-                        $managerPendingCount = \App\Models\ShiftRequest::where('status', 'Pending Review')->count();
+                        $pendingQuery = \App\Models\ShiftRequest::where('status', 'Pending Review');
+                        $managerPendingCount = class_exists(\App\Support\BranchContext::class)
+                            ? \App\Support\BranchContext::scopeShiftRequests($pendingQuery, $activeBranchName)->count()
+                            : $pendingQuery->count();
                     }
                 } else {
                     if (class_exists(\App\Models\ShiftRequest::class)) {
