@@ -194,8 +194,8 @@
                     </a>
 
                     @php
-                        $managerConflictCount = isset($sidebarConflictCount) ? $sidebarConflictCount : 0;
-                        if ($managerConflictCount == 0 && class_exists(\App\Http\Controllers\ConflictController::class)) {
+                        $managerConflictCount = 0;
+                        if (class_exists(\App\Http\Controllers\ConflictController::class)) {
                             $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts());
                         }
                     @endphp
@@ -405,8 +405,8 @@
                 $currentUser = auth()->user();
                 $isManagerOrAdmin = in_array($currentUser->role, ['manager', 'admin']);
 
-                $managerPendingCount = 0;
                 $managerConflictCount = 0;
+                $managerPendingCount = 0;
                 $employeeRequests = collect();
                 $employeeRevisedShifts = collect();
                 $latestEmployeeRequestId = 0;
@@ -414,12 +414,12 @@
                 $hasPersonalUpdates = false;
 
                 if ($isManagerOrAdmin) {
+                    if (class_exists(\App\Http\Controllers\ConflictController::class)) {
+                        $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts());
+                    }
+
                     if (class_exists(\App\Models\ShiftRequest::class)) {
                         $managerPendingCount = \App\Models\ShiftRequest::where('status', 'Pending Review')->count();
-                    }
-                    $managerConflictCount = isset($sidebarConflictCount) ? $sidebarConflictCount : 0;
-                    if ($managerConflictCount == 0 && class_exists(\App\Http\Controllers\ConflictController::class)) {
-                        $managerConflictCount = count(\App\Http\Controllers\ConflictController::detectConflicts());
                     }
                 } else {
                     if (class_exists(\App\Models\ShiftRequest::class)) {
